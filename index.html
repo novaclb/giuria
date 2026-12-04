@@ -50,21 +50,21 @@ async function savePdf(){
  const line=(t,sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal");for(const l of doc.splitTextToSize(String(t),180)){if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=sz*0.45+2}};
  const cols=[15,32,55,85,115];
  const row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
- line("Risultati gara",20,1);
- line(new Date().toLocaleDateString("it-IT")+" - Giudici: "+votes.map(v=>v.name||"?").join(", "),10);y+=2;
+ line(session.raceName||"Risultati gara",20,1);
+ line("Data: "+new Date().toLocaleDateString("it-IT")+" - Giudici: "+votes.map(v=>v.name||"?").join(", "),10);y+=2;
  session.heats.forEach((h,hi)=>{y+=6;line(h.name,15,1);y+=1;row(["Pos","N°","Tecnica","Perf.","Totale"],1);
   let pos=0,prev=null;ranking(hi).forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}row([x.c?pos:"-",x.n,x.c?x.t:"-",x.c?x.p:"-",x.c?x.sum:"-"])});
   y+=3;line("Dettaglio giudici",11,1);
   h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" T"+(x&&x.t||"-")+"/P"+(x&&x.p||"-")});line("N° "+n+": "+parts.join(" | "),9)})});
- try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download="risultati-gara.pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
+ try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download=("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
 function render(){app.replaceChildren(isAdmin?adminView():judgeView());if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
 function chips(cur,fn){return el("div",{class:"chips"},session.heats.map((h,i)=>el("button",{class:"chip"+(i===cur?" on":""),on:{click:()=>fn(i)}},h.name)))}
 
 let draft=null,focusH=null;
-function newDraft(){return{code:session?session.code:String(1000+Math.floor(Math.random()*9000)),heats:session?session.heats.map(h=>({numbers:[...h.numbers]})):[{numbers:[]}]}}
+function newDraft(){return{code:session?session.code:String(1000+Math.floor(Math.random()*9000)),raceName:session?(session.raceName||""):"",heats:session?session.heats.map(h=>({name:/^Batteria \d+$/.test(h.name)?"":h.name,numbers:[...h.numbers]})):[{numbers:[]}]}}
 function startEdit(){draft=newDraft();msg="";render()}
 function editorView(){
- const root=el("div",{},el("h1",{},session?"Modifica batterie":"Nuova gara"));
+ const root=el("div",{},el("h1",{},session?"Modifica gara":"Nuova gara"));const rn=el("input",{placeholder:"Es. Camp Stage Latino",value:draft.raceName||"",maxlength:"80"});rn.addEventListener("input",()=>{draft.raceName=rn.value});root.append(el("div",{class:"card"},el("b",{},"Nome della gara"),el("p",{class:"mut"},"La data si inserisce da sola."),rn));
  const a=el("input",{type:"number",placeholder:"Da",inputmode:"numeric"}),b=el("input",{type:"number",placeholder:"A",inputmode:"numeric"}),k=el("input",{type:"number",placeholder:"Per batt.",inputmode:"numeric"});
  root.append(el("div",{class:"card"},el("b",{},"Generazione rapida"),el("p",{class:"mut"},"Es. dal 1 al 40, 8 per batteria: crea tutto in un tocco."),el("div",{class:"trio"},a,b,k),
   el("button",{class:"full",on:{click:()=>{const s=+a.value,e=+b.value,n=+k.value;if(!(a.value&&b.value&&e>=s&&n>0)){msg="Controlla Da, A e Per batt.";return render()}
@@ -73,22 +73,22 @@ function editorView(){
   const inp=el("input",{placeholder:"Aggiungi numero",inputmode:"numeric","data-h":String(i)});
   const add=()=>{const n=parseNums(inp.value);if(!n.length)return;h.numbers=[...new Set([...h.numbers,...n])];focusH=i;render()};
   inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();add()}});
-  root.append(el("div",{class:"card"},el("div",{class:"row"},el("b",{},"Batteria "+(i+1)),el("button",{class:"sec sm",on:{click:()=>{draft.heats.splice(i,1);if(!draft.heats.length)draft.heats.push({numbers:[]});render()}}},"Elimina")),
+  root.append(el("div",{class:"card"},el("div",{class:"row"},(()=>{const nm=el("input",{placeholder:"Batteria "+(i+1),value:h.name||"",maxlength:"30"});nm.addEventListener("input",()=>{h.name=nm.value});return nm})(),el("button",{class:"sec sm",on:{click:()=>{draft.heats.splice(i,1);if(!draft.heats.length)draft.heats.push({numbers:[]});render()}}},"Elimina")),
    el("div",{class:"chips wrap"},h.numbers.length?h.numbers.map(n=>el("button",{class:"chip",on:{click:()=>{h.numbers=h.numbers.filter(x=>x!==n);focusH=i;render()}}},n+" ×")):el("span",{class:"mut"},"Nessun numero")),
    el("div",{class:"row"},inp,el("button",{on:{click:add}},"+"))))});
  root.append(el("button",{class:"full sec",on:{click:()=>{draft.heats.push({numbers:[]});focusH=draft.heats.length-1;render()}}},"+ Batteria"));
  const code=el("input",{value:draft.code,placeholder:"Codice giudici",inputmode:"numeric",maxlength:"8"});code.addEventListener("input",()=>{draft.code=code.value});
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice per i giudici"),code));
  if(msg)root.append(el("p",{class:"err"},msg));
- root.append(el("button",{class:"full",on:{click:async()=>{const heats=draft.heats.filter(h=>h.numbers.length).map((h,i)=>({name:"Batteria "+(i+1),numbers:h.numbers}));
+ root.append(el("button",{class:"full",on:{click:async()=>{const heats=draft.heats.filter(h=>h.numbers.length).map((h,i)=>({name:(h.name||"").trim()||"Batteria "+(i+1),numbers:h.numbers}));
   if(!heats.length||!draft.code.trim()){msg="Aggiungi almeno un numero e il codice.";return render()}
-  try{await db.doc("session/main").set({heats,code:draft.code.trim(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
+  try{await db.doc("session/main").set({heats,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
  if(session)root.append(el("button",{class:"full sec",on:{click:()=>{draft=null;msg="";render()}}},"Annulla"));
  return root}
 function adminView(){
  if(!session&&!draft)draft=newDraft();
  if(draft)return editorView();
- const root=el("div",{},el("h1",{},"Admin"));
+ const root=el("div",{},el("h1",{},session.raceName||"Admin"),el("p",{class:"mut"},new Date().toLocaleDateString("it-IT")));
  if(viewHeat===null||viewHeat>=session.heats.length)viewHeat=session.active;
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice giudici"),el("div",{class:"code"},session.code),
   el("div",{class:"row"},el("button",{class:"sec",on:{click:()=>{if(session.open)savePdf();db.doc("session/main").update({open:!session.open})}}},session.open?"Chiudi voti e scarica PDF":"Riapri voti"),
@@ -120,7 +120,7 @@ function judgeView(){
    judge={name:name.value.trim().slice(0,40),scores:(votes.find(v=>v.id===uid)||{}).scores||{}};save("giudice_nome",judge.name);msg="";render()}}},"Entra"),
    msg?el("p",{class:"err"},msg):null));return root}
  const h=Math.min(session.active,session.heats.length-1),heat=session.heats[h];
- root.append(el("h1",{},heat.name),el("p",{class:"mut"},judge.name+(session.open?"":" · voti chiusi")));
+ root.append(el("p",{class:"mut"},(session.raceName?session.raceName+" · ":"")+new Date().toLocaleDateString("it-IT")),el("h1",{},heat.name),el("p",{class:"mut"},judge.name+(session.open?"":" · voti chiusi")));
  heat.numbers.forEach(n=>{const k=h+"-"+n,x=judge.scores[k]||{};
   const set=async(f,v)=>{if(!session.open){msg="Voti chiusi.";return render()}
    judge.scores[k]={...x,[f]:v};msg="";render();
