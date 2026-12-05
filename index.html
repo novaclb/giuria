@@ -328,8 +328,20 @@ async function undoRound(c){
   await db.doc("cat/"+c.id).set(c2);
   await db.doc("event/main").update({active:c.id,over:false,last:firebase.firestore.FieldValue.delete()});
   pmsg=""}catch(e){pmsg="Errore nell’annullamento."}}
+let campTv=false;
+function campScreen(){const root=el("div",{class:"scr"});
+ if(!session){root.append(el("h1",{},"In attesa della gara…"));return root}
+ const h=Math.min(session.active,session.heats.length-1),H=session.heats[h],nx=session.heats[h+1];
+ root.append(el("h1",{},session.raceName||"Gara Camp"),el("p",{class:"mut"},today()));
+ if(!session.open&&session.prog&&session.judges&&h>=session.heats.length-1&&session.prog.n>=session.judges){root.append(el("h2",{},"Gara conclusa"));return root}
+ if(!session.open){root.append(el("h2",{},"Votazioni chiuse"));return root}
+ root.append(el("h2",{},"In pista: "+H.name),el("div",{class:"card"},el("div",{class:"bign"},H.numbers.join("   "))));
+ if(session.judges&&session.prog&&session.prog.h===h)root.append(el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(session.prog.n/session.judges*100))+"%"})),el("div",{class:"mut"},"Giudici che hanno completato: "+session.prog.n+" / "+session.judges)));
+ if(nx)root.append(el("h2",{},"Prossima: "+nx.name),el("p",{class:"mut",style:"font-size:22px"},nx.numbers.join("   ")));
+ return root}
 function screenView(){
  const root=el("div",{class:"scr"});
+ if(campTv||(!ev&&session))return campScreen();
  if(!ev){root.append(el("h1",{},"In attesa della gara…"));return root}
  root.append(el("h1",{},ev.name||"Gara"),el("p",{class:"mut"},today()));
  const c=cats.find(x=>x.id===ev.active);
@@ -658,7 +670,7 @@ function startApp(admin){
  if(pubKind){db.doc("contest/main").onSnapshot(sn=>{cst=sn.exists?sn.data():null;render()},onErr);
   if(pubKind==="vote")db.doc("pub/"+uid).onSnapshot(sn=>{mine=sn.exists?(sn.data().v||[]):[];render()},onErr);render();return}
  const evL=()=>db.doc("event/main").onSnapshot(s=>{ev=s.exists?s.data():null;render();if(isAdmin)autoAdvance()},onErr);
- if(screenMode){evL();db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render()},onErr);render();return}
+ if(screenMode){db.doc("session/main").onSnapshot(sn=>{session=sn.exists&&sn.data().heats?sn.data():null;render()},onErr);evL();db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render()},onErr);render();return}
  db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render();campAuto()},onErr);
  evL();
  if(isAdmin){
@@ -687,7 +699,7 @@ window.addEventListener("hashchange",()=>location.reload());
   if(!window.firebase){app.replaceChildren(el("p",{},"Impossibile caricare Firebase. Controlla la connessione."));return}
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth();dl=true;
   const u=await new Promise(res=>{const un=auth.onAuthStateChanged(x=>{un();res(x)})});
-  screenMode=location.hash==="#schermo";pubKind=location.hash==="#pubblico"?"vote":location.hash==="#classifica"?"screen":"";
+  screenMode=location.hash==="#schermo"||location.hash==="#camp";campTv=location.hash==="#camp";pubKind=location.hash==="#pubblico"?"vote":location.hash==="#classifica"?"screen":"";
   if(location.hash==="#admin"){if(u&&!u.isAnonymous){startApp(true);return}app.replaceChildren(loginView());return}
   if(!u){try{await auth.signInAnonymously()}catch(e){app.replaceChildren(el("div",{},el("p",{class:"err"},"Accesso non riuscito."),el("p",{class:"mut"},"In Firebase, Authentication → Metodo di accesso: attiva “Anonimo”.")));return}}
   startApp(false)
