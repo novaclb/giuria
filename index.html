@@ -298,15 +298,60 @@ function pubAdmin(){const root=el("div",{});
  arm(cb,"pubend","Tocca ancora: scarica il PDF e cancella tutto",async()=>{if(!pubPdf()){msg="PDF non scaricato: non ho cancellato nulla.";return render()}
   try{const sn=await db.collection("pub").get();await Promise.all(sn.docs.map(d=>d.ref.delete()));await db.doc("contest/main").delete();pubs=[];msg=""}catch(e){msg="Errore nella chiusura."}render()});
  root.append(cb,msg?el("p",{class:"err"},msg):null);return root}
-function render(){let v;if(pubKind==="vote")v=pubView();else if(pubKind==="screen")v=classificaView();else if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminMode==="pub"?pubAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
+function autoJoin(){if(jMode||isAdmin||screenMode||pubKind)return;let j=null;try{j=JSON.parse(load("giuria_join")||"null")}catch(e){}if(!j||!j.name)return;
+ if(j.mode==="camp"&&session&&String(session.sid||"0")===j.id){jName=j.name;judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{},fin:(votes.find(v=>v.id===uid)||{}).fin||[]};jMode="camp";beat()}
+ else if(j.mode==="cat"&&ev&&ev.eid===j.id){jName=j.name;jEid=ev.eid;jMode="cat";beat()}}
+
+/* ====== BACKUP ====== */
+const openD=new Set();
+function det(key,...kids){const d=el("details",{class:"card"},...kids);if(openD.has(key))d.open=true;d.addEventListener("toggle",()=>{if(d.open)openD.add(key);else openD.delete(key)});return d}
+function snapData(){return{v:1,t:new Date().toISOString(),ev,cats,cvotes:cvotes.filter(x=>x.cat!=="_j"),session,votes,cst,pubs}}
+function empty(d){return!d.ev&&!(d.cats&&d.cats.length)&&!d.session&&!d.cst}
+let bkT=null;
+function autoBackup(){if(!isAdmin)return;clearTimeout(bkT);bkT=setTimeout(()=>{const d=snapData();if(empty(d))return;
+ try{let l=JSON.parse(localStorage.getItem("giuria_bk")||"[]");const j=JSON.stringify({...d,t:0});if(l[0]&&l[0].j===j)return;l.unshift({t:d.t,j});l=l.slice(0,3);localStorage.setItem("giuria_bk",JSON.stringify(l))}
+ catch(e){try{localStorage.removeItem("giuria_bk")}catch(x){}}},4000)}
+function lastBackup(){try{return JSON.parse(localStorage.getItem("giuria_bk")||"[]")[0]||null}catch(e){return null}}
+function dlBackup(d){try{const u=URL.createObjectURL(new Blob([JSON.stringify(d||snapData())],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="backup-giuria-"+today().replace(/\//g,"-")+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
+async function restoreData(d){if(!d||d.v!==1)throw new Error("bad");const w=[];const add=(path,data)=>{if(data)w.push([path,data])};
+ add("event/main",d.ev);(d.cats||[]).forEach(c=>{const{id,...r}=c;add("cat/"+id,r)});(d.cvotes||[]).forEach(c=>{const{id,...r}=c;add("catvotes/"+id,r)});
+ add("session/main",d.session);(d.votes||[]).forEach(c=>{const{id,...r}=c;add("votes/"+id,r)});add("contest/main",d.cst);(d.pubs||[]).forEach(c=>{const{id,...r}=c;add("pub/"+id,r)});
+ for(let i=0;i<w.length;i+=400){const b=db.batch();w.slice(i,i+400).forEach(([p,x])=>b.set(db.doc(p),x));await b.commit()}return w.length}
+let bkMsg="";
+function backupCard(){const lb=lastBackup();
+ const f=el("input",{type:"file",accept:"application/json,.json",style:"display:none"});
+ f.addEventListener("change",async()=>{const file=f.files[0];if(!file)return;try{const d=JSON.parse(await file.text());const n=await restoreData(d);bkMsg="Ripristinati "+n+" elementi.";}catch(e){bkMsg="File non valido o errore nel ripristino."}render()});
+ const rb=el("button",{class:"sec sm"},"Ripristina da file");rb.addEventListener("click",()=>f.click());
+ const ra=el("button",{class:"sec sm"},"Ripristina ultima copia automatica");
+ if(lb)arm(ra,"bkauto","Tocca ancora: sovrascrive i dati",async()=>{try{const n=await restoreData(JSON.parse(lb.j));bkMsg="Ripristinati "+n+" elementi."}catch(e){bkMsg="Ripristino non riuscito."}render()});else ra.disabled=true;
+ return det("bk",el("summary",{},"Backup di sicurezza"),
+  el("p",{class:"mut"},"Una copia dei dati si salva da sola su questo telefono."+(lb?" Ultima: "+new Date(lb.t).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+".":"")),
+  el("div",{class:"jact",style:"flex-wrap:wrap"},el("button",{class:"sec sm",on:{click:()=>{if(!dlBackup()){bkMsg="Download non riuscito.";render()}}}},"Scarica backup"),rb,ra),f,bkMsg?el("p",{class:"mut"},bkMsg):null)}
+function render(){autoJoin();let v;if(pubKind==="vote")v=pubView();else if(pubKind==="screen")v=classificaView();else if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminMode==="pub"?pubAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
  if(pubKind&&cst&&cst.theme&&cst.theme!=="vetro")document.documentElement.dataset.pt=cst.theme;else delete document.documentElement.dataset.pt;
  const pn=isAdmin?jpanel():null;app.classList.toggle("wide",!!pn);
+ if(isAdmin&&v&&v.append&&!screenMode&&!pubKind){autoBackup();v.append(backupCard())}
+ if(!isAdmin&&!screenMode&&!pubKind&&jMode&&v&&v.append)v.append(el("button",{class:"sec sm",style:"margin-top:18px",on:{click:()=>{try{localStorage.removeItem("giuria_join")}catch(e){}
+  if(db&&uid)db.doc("catvotes/J-"+uid).delete().catch(()=>{});jMode=null;judge=null;jName="";jEid="";msg="";render()}}},"Cambia giudice / Esci"))
  app.replaceChildren(...(isAdmin?[modeBar()]:[]),...statusBar(),pn?el("div",{class:"lay"},pn,el("div",{class:"mainc"},v)):v);if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
 let armedKey="",armedT=null;
 function arm(btn,key,confirmLabel,fn){if(armedKey===key)btn.textContent=confirmLabel;
  btn.addEventListener("click",async()=>{if(armedKey!==key){armedKey=key;clearTimeout(armedT);armedT=setTimeout(()=>{armedKey="";render()},7000);render();return}armedKey="";clearTimeout(armedT);await fn()})}
 function track(p){pend++;saveErr=false;render();return p.then(()=>{pend--;savedOnce=true;render()},e=>{pend--;saveErr=true;render()})}
+let actx=null;
+document.addEventListener("pointerdown",()=>{try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}});
+function beep(){try{if(navigator.vibrate)navigator.vibrate([200,100,200]);if(!actx)return;[0,.32].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=880;o.connect(g);g.connect(actx.destination);
+ const t=actx.currentTime+d;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.start(t);o.stop(t+.3)})}catch(e){}}
+function offlineJudges(){if(!isAdmin||screenMode||pubKind)return[];let kind,st;
+ if(adminMode==="cat"){const c=ev&&cats.find(x=>x.id===ev.active&&!x.done);if(!c)return[];kind="cat";st=u=>catSt(c,u)}
+ else if(adminMode==="camp"){if(!session||!session.open)return[];kind="camp";st=campSt}else return[];
+ const now=Date.now();return roster(kind).filter(u=>u.hasDoc&&!jOn(u)&&now-u.t<30*60000&&st(u).s<2).map(u=>u.name)}
+let offSeen="";
+function watchOff(){if(!isAdmin)return;const n=offlineJudges(),k=n.join("|");if(k===offSeen)return;
+ if(n.some(x=>!offSeen.split("|").includes(x)))beep();offSeen=k;const a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))render()}
+window.addEventListener("offline",()=>{if(isAdmin)beep()});
 function statusBar(){const out=[];
+ if(isAdmin){const off=offlineJudges();if(off.length)out.push(el("div",{class:"warn"},"Giudice offline: "+off.join(", ")+". Controlla il suo telefono o la sua connessione."))}
  if(!navigator.onLine)out.push(el("div",{class:"warn"},isAdmin?"Senza connessione: i turni non si chiudono finché non torna la rete.":"Senza connessione: i voti partono appena torna la rete. Tieni aperta la pagina."));
  if(dbErr)out.push(el("div",{class:"warn"},"Problema di accesso al database ("+dbErr+"). Controlla le regole e l’accesso in Firebase."));
  if(!isAdmin&&!screenMode&&jMode==="cat"&&adminWarn)out.push(el("div",{class:"warn"},"Admin non collegato: il turno si chiuderà quando torna online."));
@@ -406,6 +451,7 @@ function adminView(){
  const tb=el("table",{},el("tr",{},el("th",{},"#"),el("th",{},"N°"),el("th",{},"Tecnica"),el("th",{},"Perf."),el("th",{},"Tot.")));
  r.forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}tb.append(el("tr",{},el("td",{class:"pos"},x.c?String(pos):"–"),el("td",{class:"big"},x.n),el("td",{},x.c?String(x.t):"–"),el("td",{},x.c?String(x.p):"–"),el("td",{class:"big"},x.c?String(x.sum):"–")))});
  root.append(el("div",{class:"card",style:"overflow-x:auto"},tb));
+ root.append(det("dh"+viewHeat,el("summary",{},"Dettaglio voti dei giudici ("+session.heats[viewHeat].name+")"),campMatrix(viewHeat)));
  const done=votes.map(v=>(v.name||"?")+": "+session.heats[viewHeat].numbers.filter(n=>{const x=(v.scores||{})[viewHeat+"-"+n];return x&&x.t&&x.p}).length+"/"+session.heats[viewHeat].numbers.length);
  root.append(el("p",{class:"mut"},done.length?"Completati — "+done.join(" · "):"Nessun giudice collegato."));
  const rst=el("button",{class:"full sec"},"Azzera tutti i voti");
@@ -554,6 +600,7 @@ function closeComp(){
  const over=!cats.some(c=>!c.done),b=el("button",{class:"full"+(over?"":" sec")},"Chiudi competizione");
  arm(b,"comp",(over?"":"La gara non è finita. ")+"Tocca ancora: scarica il PDF e chiudi tutto",async()=>{
   if(cats.length&&!catPdf(cats)){msg="PDF non scaricato: non ho cancellato nulla.";return render()}
+  dlBackup();
   try{const [a,v]=await Promise.all([db.collection("cat").get(),db.collection("catvotes").get()]);
    await Promise.all([...a.docs,...v.docs].map(d=>d.ref.delete()));await db.doc("event/main").delete();
    selCat=null;cform=newForm();evEdit=false;evDraft=null;closing="";pmsg="";msg=""}catch(e){msg="Errore nella chiusura. Riprova."}render()});
@@ -586,6 +633,17 @@ function catAdmin(){
  if(!cats.length||cats.some(c=>!c.done))root.append(closeComp());
  return root}
 
+
+function voteMatrix(c,ri){const r=c.rounds[ri],fin=r.type==="final",vs=cvotes.filter(v=>v.cat===c.id&&v.r===ri&&v.cat!=="_j").sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ if(!vs.length)return el("p",{class:"mut"},"Nessun voto.");const nums=[...new Set(r.heats.flatMap(h=>h.nums))].sort((a,b)=>+a-+b);
+ const tb=el("table",{},el("tr",{},el("th",{},"N°"),...vs.map(v=>el("th",{},(v.name||"?").slice(0,7)+(v.done?"":"…"))),el("th",{},fin?"Somma":"Croci")));
+ nums.forEach(n=>{let t=0;const tds=vs.map(v=>{if(fin){const p=(v.places||{})[n];if(p)t+=+p;return el("td",{},p?String(p):"–")}const x=(v.marks||[]).includes(n);if(x)t++;return el("td",{},x?"✕":"·")});
+  tb.append(el("tr",{},el("td",{class:"big"},n),...tds,el("td",{class:"pos"},String(t))))});
+ return el("div",{style:"overflow-x:auto"},tb)}
+function campMatrix(h){const vs=votes.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||""));if(!vs.length)return el("p",{class:"mut"},"Nessun voto.");
+ const tb=el("table",{},el("tr",{},el("th",{},"N°"),...vs.map(v=>el("th",{},(v.name||"?").slice(0,7)))));
+ session.heats[h].numbers.forEach(n=>tb.append(el("tr",{},el("td",{class:"big"},n),...vs.map(v=>{const x=(v.scores||{})[h+"-"+n]||{};return el("td",{},(x.t||"–")+"/"+(x.p||"–"))}))));
+ return el("div",{style:"overflow-x:auto"},tb,el("p",{class:"mut"},"Ogni cella: tecnica / performance."))}
 function catDetail(){
  const c=cats.find(x=>x.id===selCat);if(!c){selCat=null;return catAdmin()}
  const root=el("div",{},el("button",{class:"sec sm",on:{click:()=>{selCat=null;msg="";render()}}},"← Categorie"),el("h1",{},c.name));
@@ -602,6 +660,7 @@ function catDetail(){
   const b=el("button",{class:"full"},fin?"Chiudi finale e calcola classifica":"Chiudi turno e calcola chi passa");
   if(!rv.length)b.addEventListener("click",()=>{msg="Nessun giudice ha ancora votato.";render()});else arm(b,"turn"+c.id,"Tocca ancora per confermare",async()=>{await advance(c,rv);msg=pmsg;render()});
   root.append(b,msg?el("p",{class:"err"},msg):null)}
+ root.append(det("dc"+c.id,el("summary",{},"Dettaglio voti dei giudici"),c.rounds.map((r,ri)=>(ri<=c.cur||c.done)?el("div",{},el("b",{},r.label),voteMatrix(c,ri)):null)));
  root.append(el("button",{class:"full sec",on:{click:()=>catPdf([c])}},"Scarica PDF categoria"));
  if(c.cur===0&&!c.done&&!cvotes.some(v=>v.cat===c.id))root.append(el("button",{class:"full sec",on:{click:()=>{cform={...newForm(),editId:c.id,name:c.name,nums:[...c.numbers],size:String(c.perHeat)};msg="";render()}}},"Modifica nome e numeri"));
  if(c.cur>0||c.done){const ub=el("button",{class:"full sec"},"Annulla ultimo turno");
@@ -618,8 +677,8 @@ function judgeEntry(){const code=el("input",{placeholder:"Codice gara",inputmode
  return el("div",{},el("h1",{},"Giuria"),el("div",{class:"card"},code,name,el("button",{class:"full",on:{click:()=>{const c=code.value.trim();
   if(!name.value.trim()){msg="Inserisci il nome.";return render()}
   jName=name.value.trim().slice(0,40);save("giudice_nome",jName);
-  if(session&&c===session.code){judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{},fin:(votes.find(v=>v.id===uid)||{}).fin||[]};jMode="camp";msg="";beat();return render()}
-  if(ev&&c===ev.code){jMode="cat";jEid=ev.eid;msg="";beat();return render()}
+  if(session&&c===session.code){judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{},fin:(votes.find(v=>v.id===uid)||{}).fin||[]};jMode="camp";msg="";save("giuria_join",JSON.stringify({mode:"camp",id:String(session.sid||"0"),name:jName}));beat();return render()}
+  if(ev&&c===ev.code){jMode="cat";jEid=ev.eid;msg="";save("giuria_join",JSON.stringify({mode:"cat",id:ev.eid,name:jName}));beat();return render()}
   msg="Codice errato.";render()}}},"Entra"),msg?el("p",{class:"err"},msg):null))}
 function catJudge(){
  const root=el("div",{});if(!ev){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},"Nessuna gara attiva."));return root}
@@ -681,7 +740,7 @@ function startApp(admin){
   db.collection("catvotes").onSnapshot(s=>{cvotes=s.docs.map(d=>({id:d.id,...d.data()}));
    const ch=s.docChanges(),beatOnly=ch.length>0&&ch.every(x=>x.type==="modified"&&x.doc.id.startsWith("J-"));
    if(beatOnly)refreshPanel();else render();autoAdvance()},onErr);
-  setInterval(refreshPanel,10000);
+  setInterval(()=>{refreshPanel();watchOff()},10000);
   const hb=()=>{if(navigator.onLine)db.doc("presence/admin").set({t:Date.now()}).catch(()=>{})};hb();setInterval(hb,15000);
   keepAwake();document.addEventListener("visibilitychange",()=>{keepAwake();hb()});
   db.doc("config/admin").delete().catch(()=>{});
@@ -697,7 +756,9 @@ window.addEventListener("hashchange",()=>location.reload());
 (async()=>{
  try{
   if(!window.firebase){app.replaceChildren(el("p",{},"Impossibile caricare Firebase. Controlla la connessione."));return}
-  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth();dl=true;
+  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();
+  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+  auth=firebase.auth();dl=true;
   const u=await new Promise(res=>{const un=auth.onAuthStateChanged(x=>{un();res(x)})});
   screenMode=location.hash==="#schermo"||location.hash==="#camp";campTv=location.hash==="#camp";pubKind=location.hash==="#pubblico"?"vote":location.hash==="#classifica"?"screen":"";
   if(location.hash==="#admin"){if(u&&!u.isAnonymous){startApp(true);return}app.replaceChildren(loginView());return}
