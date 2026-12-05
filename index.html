@@ -30,16 +30,28 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;text-align:left;
 .big{font-weight:800;font-size:18px}summary{font-weight:600;margin-bottom:8px}
 .chips.wrap{flex-wrap:wrap;margin:8px 0}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sm{padding:8px 12px}.row input{margin:0;flex:1;min-width:0}
 .tile.x{background:var(--acc);color:var(--accfg)}.hh{font-weight:700;margin:14px 0 6px}.num2{font-weight:800;font-size:22px;align-self:center}button:disabled{opacity:.3}
+
+@media (min-width:700px){main{max-width:860px;padding:28px 32px}h1{font-size:30px}h2{font-size:20px}body,html{font-size:18px}
+ input,textarea,button{font-size:18px}.grid{grid-template-columns:repeat(6,1fr)}.tile{padding:20px 0;font-size:20px}
+ .scores{grid-template-columns:repeat(10,1fr)}.sr button{padding:16px 0}.code{font-size:60px}.card{padding:20px;border-radius:16px}td,th{padding:12px 8px}.num{font-size:44px}.chips.wrap{flex-wrap:wrap}}
+@media (min-width:1100px){main{max-width:1180px}.grid{grid-template-columns:repeat(10,1fr)}
+ #app>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
+ #app>div:last-child>h1,#app>div:last-child>h2,#app>div:last-child>p,#app>div:last-child>table,#app>div:last-child>.grid,#app>div:last-child>.hh,#app>div:last-child>.chips,#app>div:last-child>button.full,#app>div:last-child>details{grid-column:1/-1}}
+@media print{.chips,button{display:none}}
+.warn{background:#f5c542;color:#1a1a1a;padding:10px 14px;border-radius:10px;margin:8px 0;font-weight:600}.mini{display:flex;gap:6px}
+.bign{font-size:34px;font-weight:800;line-height:1.5;word-spacing:.2em;margin-top:6px}.scr h1{font-size:40px}@media (min-width:1100px){.bign{font-size:52px}.scr h1{font-size:56px}}
 </style></head><body><main id="app"><p class="mut">Caricamento…</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 /* ====== INCOLLA QUI I DATI DI FIREBASE ====== */
 const FIREBASE_CONFIG={apiKey:"AIzaSyD0qLsLPJ9qdGD92xABisoVH0XfC4UtMr4",authDomain:"camp-stage.firebaseapp.com",projectId:"camp-stage",appId:"1:958540721976:web:fbba412622778cc9015bcd"};
 /* =========================================== */
 const app=document.getElementById("app");
 let dl=null,db=null,uid=null,isAdmin=false,session=null,votes=[],judge=null,viewHeat=null,msg="";
+let auth=null,screenMode=false,pend=0,saveErr=false,savedOnce=false,adminSeen=0,adminWarn=false,dbErr="",started=false,wl=null,unsubVote=null;
 function el(t,p,...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p||{})){if(a==="on")for(const[n,f]of Object.entries(v))e.addEventListener(n,f);else if(a==="class")e.className=v;else e.setAttribute(a,v)}for(const c of k.flat())if(c!=null)e.append(c);return e}
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -58,7 +70,51 @@ async function savePdf(){
   y+=3;line("Dettaglio giudici",11,1);
   h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" T"+(x&&x.t||"-")+"/P"+(x&&x.p||"-")});line("N° "+n+": "+parts.join(" | "),9)})});
  try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download=("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
-function render(){const v=isAdmin?(adminMode==="cat"?catAdmin():adminView()):(jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry());app.replaceChildren(...(isAdmin?[modeBar(),v]:[v]));if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
+function render(){let v;if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
+ app.replaceChildren(...(isAdmin?[modeBar()]:[]),...statusBar(),v);if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
+let armedKey="",armedT=null;
+function arm(btn,key,confirmLabel,fn){if(armedKey===key)btn.textContent=confirmLabel;
+ btn.addEventListener("click",async()=>{if(armedKey!==key){armedKey=key;clearTimeout(armedT);armedT=setTimeout(()=>{armedKey="";render()},7000);render();return}armedKey="";clearTimeout(armedT);await fn()})}
+function track(p){pend++;saveErr=false;render();return p.then(()=>{pend--;savedOnce=true;render()},e=>{pend--;saveErr=true;render()})}
+function statusBar(){const out=[];
+ if(!navigator.onLine)out.push(el("div",{class:"warn"},isAdmin?"Senza connessione: i turni non si chiudono finché non torna la rete.":"Senza connessione: i voti partono appena torna la rete. Tieni aperta la pagina."));
+ if(dbErr)out.push(el("div",{class:"warn"},"Problema di accesso al database ("+dbErr+"). Controlla le regole e l’accesso in Firebase."));
+ if(!isAdmin&&!screenMode&&jMode==="cat"&&adminWarn)out.push(el("div",{class:"warn"},"Admin non collegato: il turno si chiuderà quando torna online."));
+ if(!isAdmin&&!screenMode&&jMode&&(pend>0||saveErr||savedOnce))out.push(el("div",{class:saveErr?"warn":"mut"},pend>0?"Invio in corso…":saveErr?"Voto non inviato: controlla la connessione.":"Salvato ✓"));
+ return out}
+async function keepAwake(){try{if("wakeLock" in navigator&&document.visibilityState==="visible")wl=await navigator.wakeLock.request("screen")}catch(e){}}
+async function moveCat(c,d){const l=cats.filter(x=>!x.done),i=l.findIndex(x=>x.id===c.id),o=l[i+d];if(!o)return;
+ try{const b=db.batch();b.update(db.doc("cat/"+c.id),{order:o.order});b.update(db.doc("cat/"+o.id),{order:c.order});await b.commit()}catch(e){pmsg="Errore nello spostamento.";render()}}
+async function undoRound(c){
+ try{const c2=JSON.parse(JSON.stringify(c));delete c2.id;let reopen;
+  if(c2.done){reopen=c2.cur;const r=c2.rounds[c2.cur];r.closed=false;delete r.result;c2.done=false}
+  else if(c2.cur>0){c2.rounds.pop();c2.cur--;reopen=c2.cur;const r=c2.rounds[c2.cur];r.closed=false;delete r.qualified;delete r.counts}
+  else return;
+  const mine=cvotes.filter(v=>v.cat===c.id);
+  await Promise.all(mine.filter(v=>v.r>reopen).map(v=>db.doc("catvotes/"+v.id).delete()));
+  await Promise.all(mine.filter(v=>v.r===reopen).map(v=>db.doc("catvotes/"+v.id).update({done:false})));
+  await db.doc("cat/"+c.id).set(c2);
+  await db.doc("event/main").update({active:c.id,over:false,last:firebase.firestore.FieldValue.delete()});
+  pmsg=""}catch(e){pmsg="Errore nell’annullamento."}}
+function screenView(){
+ const root=el("div",{class:"scr"});
+ if(!ev){root.append(el("h1",{},"In attesa della gara…"));return root}
+ root.append(el("h1",{},ev.name||"Gara"),el("p",{class:"mut"},today()));
+ const c=cats.find(x=>x.id===ev.active);
+ if(c&&!c.done){const r=c.rounds[c.cur];root.append(el("h2",{},"In pista: "+c.name+" · "+r.label));
+  r.heats.forEach((h,i)=>root.append(el("div",{class:"card"},el("b",{},r.type==="final"?"Finalisti":"Batteria "+(i+1)),el("div",{class:"bign"},h.nums.join("   ")))))}
+ else if(ev.over)root.append(el("h2",{},"Gara conclusa"));
+ cats.forEach(k=>{const parts=[];k.rounds.forEach(r=>{if(r.closed&&r.type==="cross")parts.push(el("p",{},el("b",{},r.label+": "),"passano "+r.qualified.join(", ")))});
+  const fr=k.rounds[k.rounds.length-1];
+  if(k.done&&fr.type==="final"){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°")));fr.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n))));parts.push(tb)}
+  if(parts.length)root.append(el("div",{class:"card"},el("h2",{},k.name),...parts))});
+ return root}
+function loginView(){
+ const em=el("input",{type:"email",placeholder:"Email admin",autocomplete:"username",value:load("giuria_email")||""}),pw=el("input",{type:"password",placeholder:"Password",autocomplete:"current-password"});
+ const go=async()=>{try{await auth.signInWithEmailAndPassword(em.value.trim(),pw.value);save("giuria_email",em.value.trim());msg="";startApp(true)}
+  catch(e){const k=e&&e.code||"";msg=k.includes("operation-not-allowed")?"In Firebase attiva l’accesso Email/Password.":k.includes("network")?"Rete assente.":"Email o password errate.";app.replaceChildren(loginView())}};
+ pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+ return el("div",{},el("h1",{},"Accesso admin"),el("div",{class:"card"},em,pw,el("button",{class:"full",on:{click:go}},"Accedi"),msg?el("p",{class:"err"},msg):null))}
 function chips(cur,fn){return el("div",{class:"chips"},session.heats.map((h,i)=>el("button",{class:"chip"+(i===cur?" on":""),on:{click:()=>fn(i)}},h.name)))}
 
 let draft=null,focusH=null;
@@ -102,9 +158,8 @@ function adminView(){
  root.append(el("div",{class:"card",style:"overflow-x:auto"},tb));
  const done=votes.map(v=>(v.name||"?")+": "+session.heats[viewHeat].numbers.filter(n=>{const x=(v.scores||{})[viewHeat+"-"+n];return x&&x.t&&x.p}).length+"/"+session.heats[viewHeat].numbers.length);
  root.append(el("p",{class:"mut"},done.length?"Completati — "+done.join(" · "):"Nessun giudice collegato."));
- const rst=el("button",{class:"full sec"},"Azzera tutti i voti");let armed=false;
- rst.addEventListener("click",async()=>{if(!armed){armed=true;rst.textContent="Tocca ancora per confermare";return}
-  try{const s=await db.collection("votes").get();await Promise.all(s.docs.map(d=>db.doc("votes/"+d.id).delete()))}catch(e){}armed=false;rst.textContent="Azzera tutti i voti"});
+ const rst=el("button",{class:"full sec"},"Azzera tutti i voti");
+ arm(rst,"rst","Tocca ancora per confermare",async()=>{try{const s=await db.collection("votes").get();await Promise.all(s.docs.map(d=>db.doc("votes/"+d.id).delete()))}catch(e){}});
  root.append(rst,el("button",{class:"full sec",on:{click:startEdit}},"Modifica batterie e codice"));return root}
 
 function scoreRow(label,val,fn){const r=el("div",{class:"sr"},el("span",{class:"lab"},label));
@@ -125,7 +180,7 @@ function judgeView(){
  heat.numbers.forEach(n=>{const k=h+"-"+n,x=judge.scores[k]||{};
   const set=async(f,v)=>{if(!session.open){msg="Voti chiusi.";return render()}
    judge.scores[k]={...x,[f]:v};msg="";render();
-   try{await db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores})}catch(e){msg="Voto non inviato, riprova."}};
+   track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores}))};
   root.append(el("div",{class:"card"+(x.t&&x.p?" done":"")},el("div",{class:"num"},n),scoreRow("Tecnica e qualità",x.t,v=>set("t",v)),scoreRow("Performance",x.p,v=>set("p",v))))});
  if(msg)root.append(el("p",{class:"err"},msg));
  return root}
@@ -208,7 +263,10 @@ function autoAdvance(){
  const key=c.id+"-"+c.cur;if(closing===key)return;
  const rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur&&v.done);
  if(rv.length<ev.judges)return;
- closing=key;advance(c,rv).then(()=>{closing=""},()=>{closing=""})}
+ closing=key;
+ (async()=>{const sn=await db.collection("catvotes").get();
+  const fresh=sn.docs.map(d=>({id:d.id,...d.data()})).filter(v=>v.cat===c.id&&v.r===c.cur&&v.done);
+  if(fresh.length>=ev.judges)await advance(c,fresh)})().then(()=>{closing=""},()=>{closing=""})}
 function livePanel(){
  const wrap=el("div",{});if(!cats.length)return wrap;
  if(!ev.judges)wrap.append(el("p",{class:"err"},"Imposta il numero di giudici (Modifica evento) per la chiusura automatica."));
@@ -219,8 +277,8 @@ function livePanel(){
    el("button",{class:"full",on:{click:()=>{const n=nextInQueue(cats);db.doc("event/main").update({active:n.id,over:false})}}},"Avvia gara")))}
  else{const c=cats.find(x=>x.id===ev.active);
   if(c&&!c.done){const r=c.rounds[c.cur],rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur),dn=rv.filter(v=>v.done).length;
-   const b=el("button",{class:"full sec"},"Chiudi ora");let armed=false;
-   b.addEventListener("click",()=>{if(!rv.length){pmsg="Nessun voto ancora.";return render()}if(!armed){armed=true;b.textContent="Tocca ancora per chiudere";return}advance(c,rv)});
+   const b=el("button",{class:"full sec"},"Chiudi ora");
+   if(!rv.length)b.addEventListener("click",()=>{pmsg="Nessun voto ancora.";render()});else arm(b,"now"+c.id,"Tocca ancora per chiudere",()=>advance(c,rv));
    wrap.append(el("div",{class:"card"},el("div",{class:"mut"},"In pista adesso"),el("b",{},c.name),el("p",{},r.label),
     el("p",{class:"big"},"Giudici pronti: "+dn+" / "+(ev.judges||"?")),
     rv.length?el("p",{class:"mut"},rv.map(v=>(v.name||"?")+(v.done?" ✓":" …")).join(" · ")):el("p",{class:"mut"},"Nessun giudice ha ancora votato."),b,
@@ -229,9 +287,8 @@ function livePanel(){
  return wrap}
 
 function closeComp(){
- const over=!cats.some(c=>!c.done),b=el("button",{class:"full"+(over?"":" sec")},"Chiudi competizione");let armed=false;
- b.addEventListener("click",async()=>{
-  if(!armed){armed=true;b.textContent=(over?"":"La gara non è finita. ")+"Tocca ancora: scarica il PDF e chiudi tutto";return}
+ const over=!cats.some(c=>!c.done),b=el("button",{class:"full"+(over?"":" sec")},"Chiudi competizione");
+ arm(b,"comp",(over?"":"La gara non è finita. ")+"Tocca ancora: scarica il PDF e chiudi tutto",async()=>{
   if(cats.length&&!catPdf(cats)){msg="PDF non scaricato: non ho cancellato nulla.";return render()}
   try{const [a,v]=await Promise.all([db.collection("cat").get(),db.collection("catvotes").get()]);
    await Promise.all([...a.docs,...v.docs].map(d=>d.ref.delete()));await db.doc("event/main").delete();
@@ -259,7 +316,7 @@ function catAdmin(){
  if(!cats.length)root.append(el("p",{class:"mut"},"Nessuna categoria ancora."));
  cats.forEach(c=>{const r=c.rounds[c.cur],on=ev.active===c.id;
   root.append(el("div",{class:"card"},el("b",{},c.name),el("p",{class:"mut"},c.numbers.length+" numeri · "+(c.done?"Conclusa":r.label)),
-   el("div",{class:"row"},el("button",{class:"sec",on:{click:()=>{selCat=c.id;msg="";render()}}},"Apri"),
+   el("div",{class:"row"},c.done?null:el("span",{class:"mini"},el("button",{class:"sec sm",on:{click:()=>moveCat(c,-1)}},"▲"),el("button",{class:"sec sm",on:{click:()=>moveCat(c,1)}},"▼")),el("button",{class:"sec",on:{click:()=>{selCat=c.id;msg="";render()}}},"Apri"),
     el("button",{class:on?"":"sec",on:{click:()=>db.doc("event/main").update({active:c.id})}},on?"In pista ✓":"Metti in pista"))))});
  if(cats.length)root.append(el("button",{class:"full sec",on:{click:()=>catPdf(cats)}},"Scarica PDF di tutta la gara"));
  if(!cats.length||cats.some(c=>!c.done))root.append(closeComp());
@@ -278,21 +335,21 @@ function catDetail(){
   root.append(el("h2",{},r.label),el("div",{class:"card"},r.heats.map((h,i)=>el("p",{},el("b",{},fin?"Finalisti: ":"Batteria "+(i+1)+": "),h.nums.join(", ")))),
    el("p",{class:"mut"},fin?"Ogni giudice assegna i piazzamenti 1-"+tot+".":"Ogni giudice segna "+tot+" croci in totale."),
    el("div",{class:"card"},rv.length?rv.map(v=>el("div",{},(v.name||"?")+" — "+cnt(v)+"/"+tot+(cnt(v)===tot?" ✓":""))):el("span",{class:"mut"},"Nessun giudice ha ancora votato.")));
-  const b=el("button",{class:"full"},fin?"Chiudi finale e calcola classifica":"Chiudi turno e calcola chi passa");let armed=false;
-  b.addEventListener("click",async()=>{if(!rv.length){msg="Nessun giudice ha ancora votato.";return render()}
-   if(!armed){armed=true;b.textContent="Tocca ancora per confermare";return}
-   await advance(c,rv);msg=pmsg;render()});
+  const b=el("button",{class:"full"},fin?"Chiudi finale e calcola classifica":"Chiudi turno e calcola chi passa");
+  if(!rv.length)b.addEventListener("click",()=>{msg="Nessun giudice ha ancora votato.";render()});else arm(b,"turn"+c.id,"Tocca ancora per confermare",async()=>{await advance(c,rv);msg=pmsg;render()});
   root.append(b,msg?el("p",{class:"err"},msg):null)}
  root.append(el("button",{class:"full sec",on:{click:()=>catPdf([c])}},"Scarica PDF categoria"));
  if(c.cur===0&&!c.done&&!cvotes.some(v=>v.cat===c.id))root.append(el("button",{class:"full sec",on:{click:()=>{cform={...newForm(),editId:c.id,name:c.name,nums:[...c.numbers],size:String(c.perHeat)};msg="";render()}}},"Modifica nome e numeri"));
- const del=el("button",{class:"full sec"},"Elimina categoria");let a2=false;
- del.addEventListener("click",async()=>{if(!a2){a2=true;del.textContent="Tocca ancora per confermare";return}
+ if(c.cur>0||c.done){const ub=el("button",{class:"full sec"},"Annulla ultimo turno");
+  arm(ub,"undo"+c.id,"Tocca ancora: riapre il turno precedente e cancella i voti dell’ultimo",async()=>{await undoRound(c);msg=pmsg;render()});root.append(ub)}
+ const del=el("button",{class:"full sec"},"Elimina categoria");
+ arm(del,"del"+c.id,"Tocca ancora per confermare",async()=>{
   try{await db.doc("cat/"+c.id).delete();const s=await db.collection("catvotes").get();await Promise.all(s.docs.filter(d=>d.data().cat===c.id).map(d=>db.doc("catvotes/"+d.id).delete()));selCat=null}catch(e){}render()});
  root.append(del);return root}
 
 function watchCat(){if(!ev||!ev.active||watching===ev.active)return;watching=ev.active;if(unsubCat)unsubCat();jcat=null;
  unsubCat=db.doc("cat/"+ev.active).onSnapshot(s=>{jcat=s.exists?{id:s.id,...s.data()}:null;render()},()=>{})}
-async function saveJ(c){try{await db.doc("catvotes/"+jmKey+"-"+uid).set({cat:c.id,r:c.cur,uid,name:jName,marks:jm.marks,places:jm.places,done:!!jm.done})}catch(e){msg="Voto non inviato, riprova.";render()}}
+function saveJ(c){return track(db.doc("catvotes/"+jmKey+"-"+uid).set({cat:c.id,r:c.cur,uid,name:jName,marks:jm.marks,places:jm.places,done:!!jm.done}))}
 function judgeEntry(){const code=el("input",{placeholder:"Codice gara",inputmode:"numeric"}),name=el("input",{placeholder:"Il tuo nome",value:load("giudice_nome")||""});
  return el("div",{},el("h1",{},"Giuria"),el("div",{class:"card"},code,name,el("button",{class:"full",on:{click:()=>{const c=code.value.trim();
   if(!name.value.trim()){msg="Inserisci il nome.";return render()}
@@ -307,8 +364,8 @@ function catJudge(){
  if(!ev.active||!jcat){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},(ev.over?"Gara conclusa. Grazie!":"In attesa che l’admin avvii la gara.")));return root}
  const c=jcat;if(c.done){root.append(el("h1",{},c.name),el("p",{class:"mut"},"Categoria conclusa. Attendi la prossima."));return root}
  const r=c.rounds[c.cur],key=c.id+"-"+c.cur,fin=r.type==="final";
- if(jmKey!==key){jmKey=key;jm=null;const empty={marks:[],places:{}};
-  db.doc("catvotes/"+key+"-"+uid).get().then(s=>{if(jmKey===key){jm=s.exists?{marks:s.data().marks||[],places:s.data().places||{},done:!!s.data().done}:empty;render()}}).catch(()=>{if(jmKey===key){jm=empty;render()}})}
+ if(jmKey!==key){jmKey=key;jm=null;if(unsubVote)unsubVote();
+  unsubVote=db.doc("catvotes/"+key+"-"+uid).onSnapshot(sn=>{if(jmKey!==key)return;const d=sn.exists?sn.data():{};if(!jm||!sn.metadata.hasPendingWrites)jm={marks:d.marks||[],places:d.places||{},done:!!d.done};render()},()=>{if(jmKey===key&&!jm){jm={marks:[],places:{},done:false};render()}})}
  root.append(el("h1",{},c.name),el("p",{class:"mut"},r.label+" · "+jName));
  if(!jm){root.append(el("p",{class:"mut"},"Caricamento…"));return root}
  if(!fin){const ok=jm.marks.length===r.quota;
@@ -323,7 +380,7 @@ function catJudge(){
    for(let k=1;k<=M;k++){const b=el("button",{class:cur===k?"on":"",on:{click:()=>{if(jm.done)return;if(cur===k)delete jm.places[n];else jm.places[n]=k;msg="";render();saveJ(c)}}},String(k));if(used.includes(k)&&cur!==k)b.disabled=true;row.append(b)}
    root.append(el("div",{class:"card"+(cur?" done":"")},row))})}
  const complete=fin?Object.keys(jm.places).length===r.heats[0].nums.length:jm.marks.length===r.quota;
- if(jm.done)root.append(el("div",{class:"card done"},el("b",{},"Voto inviato ✓"),el("p",{class:"mut"},"In attesa degli altri giudici…"),el("button",{class:"full sec",on:{click:()=>{jm.done=false;msg="";saveJ(c);render()}}},"Modifica il mio voto")));
+ if(jm.done)root.append(el("div",{class:"card done"},el("b",{},(pend||saveErr)?"Invio in corso…":"Voto inviato ✓"),el("p",{class:"mut"},(pend||saveErr)?"Tieni aperta la pagina finché non compare ✓.":"In attesa degli altri giudici…"),el("button",{class:"full sec",on:{click:()=>{jm.done=false;msg="";saveJ(c);render()}}},"Modifica il mio voto")));
  else if(complete)root.append(el("button",{class:"full",on:{click:()=>{jm.done=true;msg="";saveJ(c);render()}}},"Prosegui"));
  if(msg)root.append(el("p",{class:"err"},msg));return root}
 
@@ -342,22 +399,37 @@ function catPdf(list){
   else line("Categoria non ancora conclusa.",10)});
  try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="risultati-"+(slug((ev&&ev.name)||"")||"gara")+(list.length===1?"-"+(slug(list[0].name)||"categoria"):"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){msg="Download non riuscito.";render();return false}}
 
-async function adminLogin(){const ref=db.doc("config/admin");const x=await ref.get();
- if(!x.exists){const p=prompt("Scegli la password admin");if(!p)return false;await ref.set({pw:p});save("giuria_pw",p);return true}
- const p=load("giuria_pw")||prompt("Password admin");if(p===x.data().pw){save("giuria_pw",p);return true}
- alert("Password errata");try{localStorage.removeItem("giuria_pw")}catch(e){}return false}
+const onErr=e=>{dbErr=(e&&e.code)||"errore";render()};
+function startApp(admin){
+ if(started)return;started=true;isAdmin=admin;uid=auth.currentUser.uid;
+ const evL=()=>db.doc("event/main").onSnapshot(s=>{ev=s.exists?s.data():null;render();if(isAdmin)autoAdvance()},onErr);
+ if(screenMode){evL();db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render()},onErr);render();return}
+ db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render()},onErr);
+ evL();
+ if(isAdmin){
+  db.collection("votes").onSnapshot(s=>{votes=s.docs.map(d=>({id:d.id,...d.data()}));render()},onErr);
+  db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render();autoAdvance()},onErr);
+  db.collection("catvotes").onSnapshot(s=>{cvotes=s.docs.map(d=>({id:d.id,...d.data()}));render();autoAdvance()},onErr);
+  const hb=()=>{if(navigator.onLine)db.doc("presence/admin").set({t:Date.now()}).catch(()=>{})};hb();setInterval(hb,15000);
+  keepAwake();document.addEventListener("visibilitychange",()=>{keepAwake();hb()});
+  db.doc("config/admin").delete().catch(()=>{});
+ }else{
+  db.doc("votes/"+uid).onSnapshot(s=>{votes=s.exists?[{id:uid,...s.data()}]:[];if(judge&&s.exists&&!Object.keys(judge.scores).length)judge.scores=s.data().scores||{};render()},onErr);
+  adminSeen=Date.now();db.doc("presence/admin").onSnapshot(()=>{adminSeen=Date.now();if(adminWarn){adminWarn=false;render()}},()=>{});
+  setInterval(()=>{const w=jMode==="cat"&&Date.now()-adminSeen>45000;if(w!==adminWarn){adminWarn=w;render()}},10000);
+ }
+ window.addEventListener("online",render);window.addEventListener("offline",render);
+ render()}
+window.addEventListener("hashchange",()=>location.reload());
 (async()=>{
  try{
-  if(!window.firebase||FIREBASE_CONFIG.apiKey==="INCOLLA_QUI"){app.replaceChildren(el("p",{},"Mancano i dati di Firebase: segui le istruzioni di configurazione."));return}
-  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();dl=true;
-  uid=load("giuria_uid");if(!uid){uid="g"+Math.random().toString(36).slice(2,10);save("giuria_uid",uid)}
-  if(location.hash==="#admin")isAdmin=await adminLogin();
-  db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render()},()=>render());
-  if(isAdmin)db.collection("votes").onSnapshot(s=>{votes=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-  else db.doc("votes/"+uid).onSnapshot(s=>{votes=s.exists?[{id:uid,...s.data()}]:[];if(judge&&s.exists&&!Object.keys(judge.scores).length)judge.scores=s.data().scores||{};render()});
-  db.doc("event/main").onSnapshot(s=>{ev=s.exists?s.data():null;render();if(isAdmin)autoAdvance()},()=>render());
-  if(isAdmin){db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render();autoAdvance()});db.collection("catvotes").onSnapshot(s=>{cvotes=s.docs.map(d=>d.data());render();autoAdvance()})}
-  render();
+  if(!window.firebase){app.replaceChildren(el("p",{},"Impossibile caricare Firebase. Controlla la connessione."));return}
+  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth();dl=true;
+  const u=await new Promise(res=>{const un=auth.onAuthStateChanged(x=>{un();res(x)})});
+  screenMode=location.hash==="#schermo";
+  if(location.hash==="#admin"){if(u&&!u.isAnonymous){startApp(true);return}app.replaceChildren(loginView());return}
+  if(!u){try{await auth.signInAnonymously()}catch(e){app.replaceChildren(el("div",{},el("p",{class:"err"},"Accesso non riuscito."),el("p",{class:"mut"},"In Firebase, Authentication → Metodo di accesso: attiva “Anonimo”.")));return}}
+  startApp(false)
  }catch(e){app.replaceChildren(el("p",{},"Impossibile avviare l’app."))}
 })();
 </script></body></html>
