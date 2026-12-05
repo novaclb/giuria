@@ -190,7 +190,7 @@ function catForm(){
   edit?el("button",{class:"full sec",on:{click:()=>{cform=newForm();msg="";render()}}},"Annulla"):(cats.length?el("button",{class:"full sec",on:{click:()=>{cform.open=false;msg="";render()}}},"Chiudi"):null),
   msg?el("p",{class:"err"},msg):null)}
 
-let pmsg="",closing="";
+let pmsg="",closing="",jEid=null;
 function nextInQueue(list){return list.filter(c=>!c.done).sort((a,b)=>a.cur-b.cur||(a.order||0)-(b.order||0))[0]||null}
 function lastText(r){return r.type==="final"?r.result.map(x=>x.pos+"° "+x.n).join(" · "):"Passano "+r.qualified.length+": "+r.qualified.join(", ")}
 async function advance(c,rv){
@@ -214,7 +214,7 @@ function livePanel(){
  if(!ev.judges)wrap.append(el("p",{class:"err"},"Imposta il numero di giudici (Modifica evento) per la chiusura automatica."));
  const pend=cats.filter(c=>!c.done);
  if(!ev.active){
-  if(!pend.length)wrap.append(el("div",{class:"card"},el("b",{},"Gara conclusa"),el("button",{class:"full",on:{click:()=>catPdf(cats)}},"Scarica PDF di tutta la gara")));
+  if(!pend.length)wrap.append(el("div",{class:"card"},el("b",{},"Gara conclusa"),el("button",{class:"full",on:{click:()=>catPdf(cats)}},"Scarica PDF di tutta la gara")),closeComp());
   else wrap.append(el("div",{class:"card"},el("b",{},"Pronto a partire"),el("p",{class:"mut"},"Si parte dalla prima categoria, nell’ordine in cui le hai inserite."),
    el("button",{class:"full",on:{click:()=>{const n=nextInQueue(cats);db.doc("event/main").update({active:n.id,over:false})}}},"Avvia gara")))}
  else{const c=cats.find(x=>x.id===ev.active);
@@ -228,6 +228,15 @@ function livePanel(){
  if(ev.last)wrap.append(el("div",{class:"card"},el("div",{class:"mut"},"Ultimo turno chiuso"),el("b",{},ev.last.name+" · "+ev.last.label),el("p",{},ev.last.text)));
  return wrap}
 
+function closeComp(){
+ const over=!cats.some(c=>!c.done),b=el("button",{class:"full"+(over?"":" sec")},"Chiudi competizione");let armed=false;
+ b.addEventListener("click",async()=>{
+  if(!armed){armed=true;b.textContent=(over?"":"La gara non è finita. ")+"Tocca ancora: scarica il PDF e chiudi tutto";return}
+  if(cats.length&&!catPdf(cats)){msg="PDF non scaricato: non ho cancellato nulla.";return render()}
+  try{const [a,v]=await Promise.all([db.collection("cat").get(),db.collection("catvotes").get()]);
+   await Promise.all([...a.docs,...v.docs].map(d=>d.ref.delete()));await db.doc("event/main").delete();
+   selCat=null;cform=newForm();evEdit=false;evDraft=null;closing="";pmsg="";msg=""}catch(e){msg="Errore nella chiusura. Riprova."}render()});
+ return el("div",{class:"card"},el("p",{class:"mut"},"Chiudendo la competizione si cancellano categorie e risultati (il PDF si scarica prima). Poi puoi crearne una nuova."),b,msg?el("p",{class:"err"},msg):null)}
 function catAdmin(){
  const root=el("div",{});
  if(!ev||evEdit){
@@ -237,7 +246,7 @@ function catAdmin(){
   root.append(el("h1",{},"Gara a categorie"),el("div",{class:"card"},nm,cd,el("div",{class:"mut",style:"margin-top:6px"},"Quanti giudici votano? (il turno si chiude da solo quando hanno finito tutti)"),jd,
    el("button",{class:"full",on:{click:async()=>{if(!d.code.trim()){msg="Inserisci il codice.";return render()}
     if(session&&session.code===d.code.trim()){msg="Questo codice è già usato dalla gara Camp.";return render()}
-    try{await db.doc("event/main").set({name:d.name.trim(),code:d.code.trim(),judges:Math.max(1,Math.min(15,parseInt(d.judges)||5)),...(ev?{}:{active:"",over:false})},{merge:true});evEdit=false;evDraft=null;msg=""}catch(e){msg="Errore nel salvataggio."}render()}}},"Salva"),
+    try{await db.doc("event/main").set({name:d.name.trim(),code:d.code.trim(),judges:Math.max(1,Math.min(15,parseInt(d.judges)||5)),...(ev?{}:{active:"",over:false,eid:Date.now()})},{merge:true});evEdit=false;evDraft=null;msg=""}catch(e){msg="Errore nel salvataggio."}render()}}},"Salva"),
    ev?el("button",{class:"full sec",on:{click:()=>{evEdit=false;evDraft=null;msg="";render()}}},"Annulla"):null,msg?el("p",{class:"err"},msg):null));
   return root}
  if(cform.editId)return el("div",{},el("h1",{},"Modifica categoria"),catForm());
@@ -253,6 +262,7 @@ function catAdmin(){
    el("div",{class:"row"},el("button",{class:"sec",on:{click:()=>{selCat=c.id;msg="";render()}}},"Apri"),
     el("button",{class:on?"":"sec",on:{click:()=>db.doc("event/main").update({active:c.id})}},on?"In pista ✓":"Metti in pista"))))});
  if(cats.length)root.append(el("button",{class:"full sec",on:{click:()=>catPdf(cats)}},"Scarica PDF di tutta la gara"));
+ if(!cats.length||cats.some(c=>!c.done))root.append(closeComp());
  return root}
 
 function catDetail(){
@@ -288,10 +298,11 @@ function judgeEntry(){const code=el("input",{placeholder:"Codice gara",inputmode
   if(!name.value.trim()){msg="Inserisci il nome.";return render()}
   jName=name.value.trim().slice(0,40);save("giudice_nome",jName);
   if(session&&c===session.code){judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{}};jMode="camp";msg="";return render()}
-  if(ev&&c===ev.code){jMode="cat";msg="";return render()}
+  if(ev&&c===ev.code){jMode="cat";jEid=ev.eid;msg="";return render()}
   msg="Codice errato.";render()}}},"Entra"),msg?el("p",{class:"err"},msg):null))}
 function catJudge(){
  const root=el("div",{});if(!ev){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},"Nessuna gara attiva."));return root}
+ if(ev.eid!==jEid){jMode=null;msg="";return judgeEntry()}
  watchCat();root.append(el("p",{class:"mut"},(ev.name?ev.name+" · ":"")+today()));
  if(!ev.active||!jcat){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},(ev.over?"Gara conclusa. Grazie!":"In attesa che l’admin avvii la gara.")));return root}
  const c=jcat;if(c.done){root.append(el("h1",{},c.name),el("p",{class:"mut"},"Categoria conclusa. Attendi la prossima."));return root}
@@ -329,7 +340,7 @@ function catPdf(list){
    const fv=cvotes.filter(v=>v.cat===c.id&&v.r===fi);y+=2;line("Dettaglio giudici",11,1);
    fr.result.forEach(x=>line("N° "+x.n+": "+fv.map(v=>(v.name||"?")+" P"+((v.places||{})[x.n]||"-")).join(" | "),9))}
   else line("Categoria non ancora conclusa.",10)});
- try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="risultati-"+(slug((ev&&ev.name)||"")||"gara")+(list.length===1?"-"+(slug(list[0].name)||"categoria"):"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
+ try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="risultati-"+(slug((ev&&ev.name)||"")||"gara")+(list.length===1?"-"+(slug(list[0].name)||"categoria"):"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){msg="Download non riuscito.";render();return false}}
 
 async function adminLogin(){const ref=db.doc("config/admin");const x=await ref.get();
  if(!x.exists){const p=prompt("Scegli la password admin");if(!p)return false;await ref.set({pw:p});save("giuria_pw",p);return true}
