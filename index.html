@@ -29,6 +29,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;text-align:left;
 .sr button{background:var(--bg);color:var(--fg);border:1px solid var(--mut);padding:12px 0}.sr button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
 .big{font-weight:800;font-size:18px}summary{font-weight:600;margin-bottom:8px}
 .chips.wrap{flex-wrap:wrap;margin:8px 0}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sm{padding:8px 12px}.row input{margin:0;flex:1;min-width:0}
+.tile.x{background:var(--acc);color:var(--accfg)}.hh{font-weight:700;margin:14px 0 6px}.num2{font-weight:800;font-size:22px;align-self:center}button:disabled{opacity:.3}
 </style></head><body><main id="app"><p class="mut">Caricamento…</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -42,7 +43,7 @@ let dl=null,db=null,uid=null,isAdmin=false,session=null,votes=[],judge=null,view
 function el(t,p,...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p||{})){if(a==="on")for(const[n,f]of Object.entries(v))e.addEventListener(n,f);else if(a==="class")e.className=v;else e.setAttribute(a,v)}for(const c of k.flat())if(c!=null)e.append(c);return e}
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function parseNums(s){const out=[];for(const part of s.split(/[,\s;]+/)){if(!part)continue;const m=part.match(/^(\d+)-(\d+)$/);if(m){for(let i=+m[1];i<=+m[2]&&out.length<200;i++)out.push(String(i))}else out.push(part.slice(0,6))}return [...new Set(out)]}
+function parseNums(s){const out=[];for(const part of s.split(/[,\s;]+/)){if(!part)continue;const m=part.match(/^(\d+)-(\d+)$/);if(m){for(let i=+m[1];i<=+m[2]&&out.length<600;i++)out.push(String(i))}else out.push(part.slice(0,6))}return [...new Set(out)]}
 function ranking(h){const nums=(session&&session.heats[h])?session.heats[h].numbers:[];return nums.map(n=>{let t=0,p=0,c=0;votes.forEach(v=>{const x=v.scores&&v.scores[h+"-"+n];if(x&&x.t&&x.p){t+=x.t;p+=x.p;c++}});return{n,t,p,c,sum:t+p}}).sort((a,b)=>b.sum-a.sum)}
 async function savePdf(){
  if(!dl||!window.jspdf){msg="PDF non disponibile su questo dispositivo.";return render()}
@@ -57,7 +58,7 @@ async function savePdf(){
   y+=3;line("Dettaglio giudici",11,1);
   h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" T"+(x&&x.t||"-")+"/P"+(x&&x.p||"-")});line("N° "+n+": "+parts.join(" | "),9)})});
  try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download=("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
-function render(){app.replaceChildren(isAdmin?adminView():judgeView());if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
+function render(){const v=isAdmin?(adminMode==="cat"?catAdmin():adminView()):(jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry());app.replaceChildren(...(isAdmin?[modeBar(),v]:[v]));if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
 function chips(cur,fn){return el("div",{class:"chips"},session.heats.map((h,i)=>el("button",{class:"chip"+(i===cur?" on":""),on:{click:()=>fn(i)}},h.name)))}
 
 let draft=null,focusH=null;
@@ -129,6 +130,140 @@ function judgeView(){
  if(msg)root.append(el("p",{class:"err"},msg));
  return root}
 
+/* ====== GARA A CATEGORIE (turni a eliminazione) ====== */
+const T=[120,60,48,24,12,6];
+let ev=null,cats=[],cvotes=[],adminMode=load("giuria_mode")||"camp",selCat=null,jMode=null,jName="",jm=null,jmKey="",jcat=null,watching="",unsubCat=null;
+let cform={name:"",nums:"",size:"12"},evEdit=false,evDraft=null;
+const nsort=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+const today=()=>new Date().toLocaleDateString("it-IT");
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function firstQuota(n){if(n<=6)return 0;for(const t of T)if(t<n)return t;return 0}
+function split(nums,size){const k=Math.ceil(nums.length/size),b=Math.floor(nums.length/k),x=nums.length%k,out=[];let p=0;for(let i=0;i<k;i++){const c=b+(i<x?1:0);out.push({nums:nums.slice(p,p+c)});p+=c}return out}
+function mkRound(nums,quota,size,idx){const s=[...nums].sort(nsort);
+ if(!quota)return{type:"final",label:"Finale",n:s.length,quota:0,heats:[{nums:s}],closed:false};
+ return{type:"cross",label:(quota===6?"Semifinale":"Turno "+(idx+1))+" · "+s.length+" → "+quota,n:s.length,quota,heats:split(s,size),closed:false}}
+function closeCross(c,rv){const r=c.rounds[c.cur],cnt={};r.heats.forEach(h=>h.nums.forEach(n=>{cnt[n]=0}));
+ rv.forEach(v=>(v.marks||[]).forEach(n=>{if(n in cnt)cnt[n]++}));
+ const ord=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||nsort(a,b));
+ const th=Math.max(cnt[ord[r.quota-1]],1),q=ord.filter(n=>cnt[n]>=th);
+ r.closed=true;r.counts=cnt;r.qualified=q.sort(nsort);
+ if(r.quota<=6||q.length<=6)c.rounds.push(mkRound(q,0,c.perHeat,c.rounds.length));
+ else c.rounds.push(mkRound(q,T.find(t=>t<Math.min(q.length,r.quota)),c.perHeat,c.rounds.length));
+ c.cur++}
+function closeFinal(c,rv){const r=c.rounds[c.cur],nums=r.heats[0].nums,M=nums.length,pl={};nums.forEach(n=>{pl[n]=[]});
+ rv.forEach(v=>Object.entries(v.places||{}).forEach(([n,p])=>{if(pl[n])pl[n].push(+p)}));
+ const sum=n=>pl[n].reduce((a,b)=>a+b,0);
+ const cmp=(a,b)=>{if(sum(a)!==sum(b))return sum(a)-sum(b);for(let k=1;k<=M;k++){const d=pl[b].filter(p=>p<=k).length-pl[a].filter(p=>p<=k).length;if(d)return d}return 0};
+ const ord=[...nums].sort(cmp);r.result=ord.map((n,i)=>({n,sum:sum(n),pos:i&&cmp(ord[i-1],n)===0?0:i+1}));
+ r.result.forEach((x,i)=>{if(!x.pos)x.pos=r.result[i-1].pos});r.closed=true;c.done=true}
+function modeBar(){return el("div",{class:"chips"},[["camp","Gara Camp"],["cat","Gara a categorie"]].map(([k,l])=>el("button",{class:"chip"+(adminMode===k?" on":""),on:{click:()=>{adminMode=k;save("giuria_mode",k);selCat=null;msg="";render()}}},l)))}
+
+function catAdmin(){
+ const root=el("div",{});
+ if(!ev||evEdit){
+  const d=evDraft||(evDraft={name:ev?ev.name:"",code:ev?ev.code:String(1000+Math.floor(Math.random()*9000))});
+  const nm=el("input",{placeholder:"Nome dell’evento",value:d.name,maxlength:"80"}),cd=el("input",{value:d.code,inputmode:"numeric",maxlength:"8",placeholder:"Codice giudici"});
+  nm.addEventListener("input",()=>{d.name=nm.value});cd.addEventListener("input",()=>{d.code=cd.value});
+  root.append(el("h1",{},"Gara a categorie"),el("div",{class:"card"},nm,cd,
+   el("button",{class:"full",on:{click:async()=>{if(!d.code.trim()){msg="Inserisci il codice.";return render()}
+    if(session&&session.code===d.code.trim()){msg="Questo codice è già usato dalla gara Camp.";return render()}
+    try{await db.doc("event/main").set({name:d.name.trim(),code:d.code.trim(),active:ev?ev.active||"":""});evEdit=false;evDraft=null;msg=""}catch(e){msg="Errore nel salvataggio."}render()}}},"Salva"),
+   ev?el("button",{class:"full sec",on:{click:()=>{evEdit=false;evDraft=null;msg="";render()}}},"Annulla"):null,msg?el("p",{class:"err"},msg):null));
+  return root}
+ if(selCat)return catDetail();
+ root.append(el("h1",{},ev.name||"Gara a categorie"),el("p",{class:"mut"},today()),
+  el("div",{class:"card"},el("div",{class:"mut"},"Codice giudici"),el("div",{class:"code"},ev.code),el("button",{class:"full sec",on:{click:()=>{evEdit=true;msg="";render()}}},"Modifica evento")));
+ root.append(el("h2",{},"Categorie"));
+ if(!cats.length)root.append(el("p",{class:"mut"},"Nessuna categoria. Creane una qui sotto."));
+ cats.forEach(c=>{const r=c.rounds[c.cur],on=ev.active===c.id;
+  root.append(el("div",{class:"card"},el("b",{},c.name),el("p",{class:"mut"},c.numbers.length+" numeri · "+(c.done?"Conclusa":r.label)),
+   el("div",{class:"row"},el("button",{class:"sec",on:{click:()=>{selCat=c.id;msg="";render()}}},"Apri"),
+    el("button",{class:on?"":"sec",on:{click:()=>db.doc("event/main").update({active:c.id})}},on?"In pista ✓":"Metti in pista"))))});
+ const nm=el("input",{placeholder:"Nome categoria (es. Under 16 Latino)",value:cform.name,maxlength:"60"}),
+  ns=el("textarea",{rows:"2",placeholder:"Numeri: 1-150 oppure 5, 7, 12-20"}),sz=el("input",{type:"number",value:cform.size,inputmode:"numeric"});
+ ns.value=cform.nums;
+ nm.addEventListener("input",()=>{cform.name=nm.value});ns.addEventListener("input",()=>{cform.nums=ns.value});sz.addEventListener("input",()=>{cform.size=sz.value});
+ root.append(el("div",{class:"card"},el("b",{},"Nuova categoria"),nm,ns,el("div",{class:"mut"},"Coppie/ballerine per batteria (di solito 12)"),sz,
+  el("button",{class:"full",on:{click:async()=>{const nums=parseNums(cform.nums);if(!cform.name.trim()||nums.length<2){msg="Inserisci il nome e almeno 2 numeri.";return render()}
+   const size=Math.max(2,Math.min(30,+cform.size||12)),id="c"+Date.now().toString(36);
+   try{await db.doc("cat/"+id).set({name:cform.name.trim(),numbers:nums,perHeat:size,rounds:[mkRound(nums,firstQuota(nums.length),size,0)],cur:0,done:false,order:Date.now()});
+    cform={name:"",nums:"",size:String(size)};msg="";if(!ev.active)await db.doc("event/main").update({active:id})}catch(e){msg="Errore nel salvataggio."}render()}}},"Crea categoria"),
+  msg?el("p",{class:"err"},msg):null));
+ if(cats.length)root.append(el("button",{class:"full sec",on:{click:()=>catPdf(cats)}},"Scarica PDF di tutta la gara"));
+ return root}
+
+function catDetail(){
+ const c=cats.find(x=>x.id===selCat);if(!c){selCat=null;return catAdmin()}
+ const root=el("div",{},el("button",{class:"sec sm",on:{click:()=>{selCat=null;msg="";render()}}},"← Categorie"),el("h1",{},c.name));
+ c.rounds.forEach(r=>{if(r.closed&&r.type==="cross")root.append(el("div",{class:"card"},el("b",{},r.label),el("p",{class:"mut"},"Passano "+r.qualified.length+": "+r.qualified.join(", "))))});
+ const last=c.rounds[c.rounds.length-1];
+ if(c.done){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°"),el("th",{},"Somma")));
+  last.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n),el("td",{},String(x.sum)))));
+  root.append(el("h2",{},"Classifica finale"),el("div",{class:"card"},tb))}
+ else{const r=c.rounds[c.cur],rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur),fin=r.type==="final",tot=fin?r.heats[0].nums.length:r.quota;
+  const cnt=v=>fin?Object.keys(v.places||{}).length:(v.marks||[]).length;
+  root.append(el("h2",{},r.label),el("div",{class:"card"},r.heats.map((h,i)=>el("p",{},el("b",{},fin?"Finalisti: ":"Batteria "+(i+1)+": "),h.nums.join(", ")))),
+   el("p",{class:"mut"},fin?"Ogni giudice assegna i piazzamenti 1-"+tot+".":"Ogni giudice segna "+tot+" croci in totale."),
+   el("div",{class:"card"},rv.length?rv.map(v=>el("div",{},(v.name||"?")+" — "+cnt(v)+"/"+tot+(cnt(v)===tot?" ✓":""))):el("span",{class:"mut"},"Nessun giudice ha ancora votato.")));
+  const b=el("button",{class:"full"},fin?"Chiudi finale e calcola classifica":"Chiudi turno e calcola chi passa");let armed=false;
+  b.addEventListener("click",async()=>{if(!rv.length){msg="Nessun giudice ha ancora votato.";return render()}
+   if(!armed){armed=true;b.textContent="Tocca ancora per confermare";return}
+   try{const c2=JSON.parse(JSON.stringify(c));delete c2.id;(fin?closeFinal:closeCross)(c2,rv);await db.doc("cat/"+c.id).set(c2);msg=""}catch(e){msg="Errore nel salvataggio."}render()});
+  root.append(b,msg?el("p",{class:"err"},msg):null)}
+ root.append(el("button",{class:"full sec",on:{click:()=>catPdf([c])}},"Scarica PDF categoria"));
+ const del=el("button",{class:"full sec"},"Elimina categoria");let a2=false;
+ del.addEventListener("click",async()=>{if(!a2){a2=true;del.textContent="Tocca ancora per confermare";return}
+  try{await db.doc("cat/"+c.id).delete();const s=await db.collection("catvotes").get();await Promise.all(s.docs.filter(d=>d.data().cat===c.id).map(d=>db.doc("catvotes/"+d.id).delete()));selCat=null}catch(e){}render()});
+ root.append(del);return root}
+
+function watchCat(){if(!ev||!ev.active||watching===ev.active)return;watching=ev.active;if(unsubCat)unsubCat();jcat=null;
+ unsubCat=db.doc("cat/"+ev.active).onSnapshot(s=>{jcat=s.exists?{id:s.id,...s.data()}:null;render()},()=>{})}
+async function saveJ(c){try{await db.doc("catvotes/"+jmKey+"-"+uid).set({cat:c.id,r:c.cur,uid,name:jName,marks:jm.marks,places:jm.places})}catch(e){msg="Voto non inviato, riprova.";render()}}
+function judgeEntry(){const code=el("input",{placeholder:"Codice gara",inputmode:"numeric"}),name=el("input",{placeholder:"Il tuo nome",value:load("giudice_nome")||""});
+ return el("div",{},el("h1",{},"Giuria"),el("div",{class:"card"},code,name,el("button",{class:"full",on:{click:()=>{const c=code.value.trim();
+  if(!name.value.trim()){msg="Inserisci il nome.";return render()}
+  jName=name.value.trim().slice(0,40);save("giudice_nome",jName);
+  if(session&&c===session.code){judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{}};jMode="camp";msg="";return render()}
+  if(ev&&c===ev.code){jMode="cat";msg="";return render()}
+  msg="Codice errato.";render()}}},"Entra"),msg?el("p",{class:"err"},msg):null))}
+function catJudge(){
+ const root=el("div",{});if(!ev){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},"Nessuna gara attiva."));return root}
+ watchCat();root.append(el("p",{class:"mut"},(ev.name?ev.name+" · ":"")+today()));
+ if(!ev.active||!jcat){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},"In attesa che l’admin metta in pista una categoria."));return root}
+ const c=jcat;if(c.done){root.append(el("h1",{},c.name),el("p",{class:"mut"},"Categoria conclusa. Attendi la prossima."));return root}
+ const r=c.rounds[c.cur],key=c.id+"-"+c.cur,fin=r.type==="final";
+ if(jmKey!==key){jmKey=key;jm=null;const empty={marks:[],places:{}};
+  db.doc("catvotes/"+key+"-"+uid).get().then(s=>{if(jmKey===key){jm=s.exists?{marks:s.data().marks||[],places:s.data().places||{}}:empty;render()}}).catch(()=>{if(jmKey===key){jm=empty;render()}})}
+ root.append(el("h1",{},c.name),el("p",{class:"mut"},r.label+" · "+jName));
+ if(!jm){root.append(el("p",{class:"mut"},"Caricamento…"));return root}
+ if(!fin){const ok=jm.marks.length===r.quota;
+  root.append(el("div",{class:"card"+(ok?" done":"")},el("b",{},"Croci: "+jm.marks.length+" / "+r.quota),el("p",{class:"mut"},"Tocca i numeri che vuoi far passare.")));
+  r.heats.forEach((h,i)=>{root.append(el("div",{class:"hh"},"Batteria "+(i+1)));const g=el("div",{class:"grid"});
+   h.nums.forEach(n=>{const on=jm.marks.includes(n);g.append(el("button",{class:"tile"+(on?" x":""),on:{click:()=>{
+    if(on)jm.marks=jm.marks.filter(x=>x!==n);else{if(jm.marks.length>=r.quota){msg="Hai già messo tutte le "+r.quota+" croci.";return render()}jm.marks=[...jm.marks,n]}
+    msg="";render();saveJ(c)}}},n+(on?" ✕":"")))});root.append(g)})}
+ else{const nums=r.heats[0].nums,M=nums.length,used=Object.values(jm.places);
+  root.append(el("div",{class:"card"+(used.length===M?" done":"")},el("b",{},"Piazzamenti "+used.length+" / "+M),el("p",{class:"mut"},"Da 1 (migliore) a "+M+": un posto per ogni numero.")));
+  nums.forEach(n=>{const cur=jm.places[n],row=el("div",{class:"sr",style:"grid-template-columns:repeat("+(M+1)+",1fr)"},el("span",{class:"num2"},n));
+   for(let k=1;k<=M;k++){const b=el("button",{class:cur===k?"on":"",on:{click:()=>{if(cur===k)delete jm.places[n];else jm.places[n]=k;msg="";render();saveJ(c)}}},String(k));if(used.includes(k)&&cur!==k)b.disabled=true;row.append(b)}
+   root.append(el("div",{class:"card"+(cur?" done":"")},row))})}
+ if(msg)root.append(el("p",{class:"err"},msg));return root}
+
+function catPdf(list){
+ if(!window.jspdf){msg="PDF non disponibile.";return render()}
+ const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let y=18;
+ const line=(t,sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal");for(const l of doc.splitTextToSize(String(t),180)){if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=sz*0.45+2}};
+ const cols=[15,40,65],row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
+ line((ev&&ev.name)||"Risultati gara",20,1);line("Data: "+today(),10);
+ list.forEach(c=>{y+=6;line(c.name,16,1);
+  c.rounds.forEach(r=>{if(r.type==="cross"&&r.closed){line(r.label,11,1);line("Passano ("+r.qualified.length+"): "+r.qualified.join(", "),10)}});
+  const fi=c.rounds.length-1,fr=c.rounds[fi];
+  if(c.done&&fr.type==="final"){y+=2;line("Finale",12,1);row(["Pos","N°","Somma"],1);fr.result.forEach(x=>row([x.pos,x.n,x.sum]));
+   const fv=cvotes.filter(v=>v.cat===c.id&&v.r===fi);y+=2;line("Dettaglio giudici",11,1);
+   fr.result.forEach(x=>line("N° "+x.n+": "+fv.map(v=>(v.name||"?")+" P"+((v.places||{})[x.n]||"-")).join(" | "),9))}
+  else line("Categoria non ancora conclusa.",10)});
+ try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="risultati-"+(slug((ev&&ev.name)||"")||"gara")+(list.length===1?"-"+(slug(list[0].name)||"categoria"):"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
+
 async function adminLogin(){const ref=db.doc("config/admin");const x=await ref.get();
  if(!x.exists){const p=prompt("Scegli la password admin");if(!p)return false;await ref.set({pw:p});save("giuria_pw",p);return true}
  const p=load("giuria_pw")||prompt("Password admin");if(p===x.data().pw){save("giuria_pw",p);return true}
@@ -142,6 +277,8 @@ async function adminLogin(){const ref=db.doc("config/admin");const x=await ref.g
   db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render()},()=>render());
   if(isAdmin)db.collection("votes").onSnapshot(s=>{votes=s.docs.map(d=>({id:d.id,...d.data()}));render()});
   else db.doc("votes/"+uid).onSnapshot(s=>{votes=s.exists?[{id:uid,...s.data()}]:[];if(judge&&s.exists&&!Object.keys(judge.scores).length)judge.scores=s.data().scores||{};render()});
+  db.doc("event/main").onSnapshot(s=>{ev=s.exists?s.data():null;render()},()=>render());
+  if(isAdmin){db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render()});db.collection("catvotes").onSnapshot(s=>{cvotes=s.docs.map(d=>d.data());render()})}
   render();
  }catch(e){app.replaceChildren(el("p",{},"Impossibile avviare l’app."))}
 })();
