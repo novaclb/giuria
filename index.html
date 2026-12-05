@@ -70,6 +70,45 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;text-align:left;
 @media (min-width:740px){#app.wide{max-width:1180px}#app>div.lay{display:grid!important;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start}
  .lay>.mainc{order:1;min-width:0}.lay>.jp{order:2;top:12px;max-height:calc(100vh - 24px);overflow:auto;margin:10px 0}.jl{display:block}.dots,.jt{display:none}.jh{cursor:default}.jr{cursor:pointer}}
 @media (min-width:1100px){#app>div.lay{grid-template-columns:minmax(0,1fr) 310px}}
+
+/* ====== TEMA "VETRO" ====== */
+:root,:root:not([data-theme="light"]),:root[data-theme="dark"],:root[data-theme="light"]{--bg:rgba(24,8,5,.42);--fg:#fff;--mut:rgba(255,255,255,.72);--card:rgba(255,255,255,.14);--acc:#fff1b3;--accfg:#2a1511;--ok:#7be3a4;color-scheme:dark}
+html{background:#2a1511}
+body{background:transparent;min-height:100vh;font-family:-apple-system,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(55% 45% at 12% 8%,#d1694d 0,transparent 62%),
+ radial-gradient(48% 40% at 95% 22%,#6c8da3 0,transparent 62%),
+ radial-gradient(60% 45% at 78% 92%,#d9a23e 0,transparent 62%),
+ radial-gradient(50% 45% at 5% 88%,#8a2f2c 0,transparent 62%),#2a1511}
+h1{font-weight:800;letter-spacing:-.025em;font-size:30px}h2{font-weight:700;letter-spacing:-.01em}
+.card,.jp,.cc,.cand,.thanks,button.sec,.chip,.sheet,.hero{-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
+.card,.jp,.cc,.cand,.thanks{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px rgba(20,5,2,.25)}
+.card{border-radius:26px}.jp{border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px rgba(20,5,2,.3)}
+.card.done{outline:2px solid var(--ok);outline-offset:-2px}.thanks{border-color:var(--ok)}
+input,textarea{background:rgba(20,6,4,.3);border:1px solid rgba(255,255,255,.3);border-radius:16px;color:#fff}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
+button{border-radius:999px;padding:13px 22px;box-shadow:0 6px 18px rgba(20,5,2,.25);transition:transform .12s}button:active{transform:scale(.97)}
+button.sec{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+button:disabled{opacity:.35}
+.tile{aspect-ratio:1;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-size:19px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.22);box-shadow:none}
+.tile.done{border-color:var(--ok)}.tile.sel{border-color:var(--acc)}.tile.x{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.scores button,.sr button{aspect-ratio:1;border-radius:50%;padding:0;box-shadow:none;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff}
+.scores button.on,.sr button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc);box-shadow:0 0 0 4px rgba(255,241,179,.25)}
+.chip{border:1px solid rgba(255,255,255,.3);box-shadow:none;background:rgba(255,255,255,.14)}.chip.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.code{text-shadow:0 4px 24px rgba(0,0,0,.35)}
+.bar{background:rgba(255,255,255,.2)}.bar>i{background:linear-gradient(90deg,#ffe28a,#fff6c9)}
+.cc,.cand{border-width:3px}.cand.sel,.cc.sel{border-color:var(--acc)}.cand.voted,.cc.voted{border-color:var(--ok)}
+.cc .nm{background:rgba(20,6,4,.28)}
+.hero{background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 40px rgba(20,5,2,.3);border-radius:30px}
+.pip.on{background:var(--acc);box-shadow:0 0 0 3px rgba(255,241,179,.3)}
+.sheet{background:linear-gradient(145deg,rgba(70,30,22,.82),rgba(40,16,12,.88));border-top:1px solid rgba(255,255,255,.28);border-radius:30px 30px 0 0}
+.jp{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px rgba(20,5,2,.35)}.jr{border-top-color:rgba(255,255,255,.14)}.jr.sel{background:rgba(255,255,255,.1)}
+.jp{background:linear-gradient(145deg,rgba(78,36,28,.92),rgba(52,22,17,.94))}
+.jp.ok{outline:2px solid var(--ok);outline-offset:-2px}
+.warn{border-radius:18px}.err{color:#ffb4a5}
+td,th{border-bottom:1px solid rgba(255,255,255,.18)}.pos{color:var(--acc)}
+.tile.x,.scores button.on,.sr button.on,button:not(.sec):not(.tile):not(.cc):not(.cand):not(.chip){text-shadow:none}
+@media (min-width:700px){.card{border-radius:30px}h1{font-size:38px}.tile{font-size:22px}}
 </style></head><body><main id="app"><p class="mut">Caricamento…</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
