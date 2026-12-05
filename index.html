@@ -138,6 +138,12 @@ html[data-pt="neon"] .sheet{background:linear-gradient(145deg,rgba(60,20,120,.95
 html[data-pt="neon"] .bar{background:rgba(255,255,255,.16)}html[data-pt="neon"] .bar>i{background:linear-gradient(90deg,#00c8ff,#ff4fa3)}
 .thm{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.thm button{padding:0;border-radius:20px;overflow:hidden;text-align:left;border:2px solid rgba(255,255,255,.25);background:transparent;box-shadow:none;color:#fff}
 .thm button.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,241,179,.3)}.thm .sw{height:64px;display:flex;align-items:flex-end;padding:8px;font-size:12px;font-weight:700}.thm .tn{padding:8px 12px;font-weight:700;background:rgba(0,0,0,.35)}
+
+/* ====== MODALITA' LEGGERA ====== */
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;transition:none!important;animation:none!important}
+html.lite:not([data-pt]) body::before{background:linear-gradient(160deg,#6a3226 0,#2a1511 55%,#4d3a1c 100%)}
+html.lite:not([data-pt]) .card,html.lite:not([data-pt]) .jp,html.lite:not([data-pt]) .cc,html.lite:not([data-pt]) .cand,html.lite:not([data-pt]) .thanks{background:rgba(255,255,255,.13)}
+html.lite:not([data-pt]) .hero{background:rgba(255,255,255,.16)}html.lite:not([data-pt]) .sheet{background:#3a1d16}
 </style></head><body><main id="app"><p class="mut">Caricamento…</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -327,10 +333,20 @@ function backupCard(){const lb=lastBackup();
  return det("bk",el("summary",{},"Backup di sicurezza"),
   el("p",{class:"mut"},"Una copia dei dati si salva da sola su questo telefono."+(lb?" Ultima: "+new Date(lb.t).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+".":"")),
   el("div",{class:"jact",style:"flex-wrap:wrap"},el("button",{class:"sec sm",on:{click:()=>{if(!dlBackup()){bkMsg="Download non riuscito.";render()}}}},"Scarica backup"),rb,ra),f,bkMsg?el("p",{class:"mut"},bkMsg):null)}
+
+/* modalità leggera: automatica sui telefoni deboli, con interruttore manuale */
+(function(){let pref=null;try{pref=localStorage.getItem("giuria_lite")}catch(e){}
+ const weak=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2);
+ const H=document.documentElement;if(pref==="1"||pref==="A"||(pref===null&&weak))H.classList.add("lite");
+ if(pref===null&&!weak)setTimeout(()=>{if(document.visibilityState!=="visible"||H.classList.contains("lite"))return;
+  const d=[];let last=0,n=0;const f=t=>{if(last)d.push(t-last);last=t;if(++n<50)requestAnimationFrame(f);else{d.sort((a,b)=>a-b);const m=d[d.length>>1]||0;if(m>40){H.classList.add("lite");try{localStorage.setItem("giuria_lite","A")}catch(e){}}}};requestAnimationFrame(f)},4000)})();
+function liteBtn(){const H=document.documentElement,on=H.classList.contains("lite");
+ return el("button",{class:"sec sm",style:"margin:14px 8px 0 0",on:{click:()=>{const n=!H.classList.contains("lite");H.classList.toggle("lite",n);try{localStorage.setItem("giuria_lite",n?"1":"0")}catch(e){}render()}}},on?"Modalità leggera: attiva ✓ (tocca per disattivare)":"Attiva modalità leggera")}
 function render(){autoJoin();let v;if(pubKind==="vote")v=pubView();else if(pubKind==="screen")v=classificaView();else if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminMode==="pub"?pubAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
  if(pubKind&&cst&&cst.theme&&cst.theme!=="vetro")document.documentElement.dataset.pt=cst.theme;else delete document.documentElement.dataset.pt;
  const pn=isAdmin?jpanel():null;app.classList.toggle("wide",!!pn);
  if(isAdmin&&v&&v.append&&!screenMode&&!pubKind){autoBackup();v.append(backupCard())}
+ if(!screenMode&&v&&v.append&&!(pubKind==="screen"))v.append(liteBtn())
  if(!isAdmin&&!screenMode&&!pubKind&&jMode&&v&&v.append)v.append(el("button",{class:"sec sm",style:"margin-top:18px",on:{click:()=>{try{localStorage.removeItem("giuria_join")}catch(e){}
   if(db&&uid)db.doc("catvotes/J-"+uid).delete().catch(()=>{});jMode=null;judge=null;jName="";jEid="";msg="";render()}}},"Cambia giudice / Esci"))
  app.replaceChildren(...(isAdmin?[modeBar()]:[]),...statusBar(),pn?el("div",{class:"lay"},pn,el("div",{class:"mainc"},v)):v);if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
