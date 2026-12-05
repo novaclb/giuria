@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;text-align:left;
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);padding:16px 16px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:20;display:flex;flex-direction:column;gap:10px;align-items:center}
 .sheet .jact{width:100%;max-width:520px}.av{width:56px;height:56px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:24px;flex:none}
 .thanks{background:var(--card);border-radius:18px;padding:16px;text-align:center;margin:0 0 14px;border:2px solid var(--ok)}
-.bw .rw{display:flex;align-items:center;gap:12px}.bw .rw>div{flex:1;min-width:0}.scr .av{width:84px;height:84px;font-size:36px}.bw.lead .bar>i{background:var(--acc)}
+.bw .rw{display:flex;align-items:center;gap:12px}.bw .rw>div:not(.av){flex:1;min-width:0}.bw .av{flex:none}.scr .av{width:84px;height:84px;font-size:36px}.bw.lead .bar>i{background:var(--acc)}
 .av.l3{font-size:19px}.av.l4{font-size:15px}.ph.l3{font-size:46px}.ph.l4{font-size:36px}.scr .av.l3{font-size:32px}.scr .av.l4{font-size:26px}
 .cc .nb{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:12px;padding:2px 10px;font-weight:800;font-size:18px}
 .jp.ok{outline:2px solid var(--ok)}.jhint{font-size:12px;color:var(--mut);margin-top:6px}
@@ -109,6 +109,35 @@ button:disabled{opacity:.35}
 td,th{border-bottom:1px solid rgba(255,255,255,.18)}.pos{color:var(--acc)}
 .tile.x,.scores button.on,.sr button.on,button:not(.sec):not(.tile):not(.cc):not(.cand):not(.chip){text-shadow:none}
 @media (min-width:700px){.card{border-radius:30px}h1{font-size:38px}.tile{font-size:22px}}
+
+/* ====== TEMI DEL TELEVOTO (solo #pubblico e #classifica) ====== */
+html:root[data-pt="minimal"]{--bg:rgba(0,0,0,.05);--fg:#14141a;--mut:#6b6b78;--card:#fff;--acc:#14141a;--accfg:#fff;--ok:#1a8f4c;color-scheme:light}
+html[data-pt="minimal"],html[data-pt="minimal"] body{background:#f4f3ef}html[data-pt="minimal"] body::before{background:none}
+html[data-pt="minimal"] .card,html[data-pt="minimal"] .jp,html[data-pt="minimal"] .cc,html[data-pt="minimal"] .cand,html[data-pt="minimal"] .thanks,html[data-pt="minimal"] .hero{background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 28px rgba(0,0,0,.06);-webkit-backdrop-filter:none;backdrop-filter:none;color:#14141a}
+html[data-pt="minimal"] .hero h1{color:#14141a}html[data-pt="minimal"] .hero p{color:#6b6b78}
+html[data-pt="minimal"] .pip{background:rgba(0,0,0,.12)}html[data-pt="minimal"] .pip.on{background:#14141a;box-shadow:0 0 0 3px rgba(0,0,0,.1)}
+html[data-pt="minimal"] .cc .nm{background:#fff}html[data-pt="minimal"] .cc.voted,html[data-pt="minimal"] .thanks{border-color:var(--ok)}html[data-pt="minimal"] .cc.sel{border-color:#14141a}
+html[data-pt="minimal"] .sheet{background:#fff;border-top:1px solid rgba(0,0,0,.08);box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+html[data-pt="minimal"] .bar{background:rgba(0,0,0,.08)}html[data-pt="minimal"] .bar>i{background:#14141a}
+html[data-pt="minimal"] button.sec{background:#fff;color:#14141a;border:1px solid rgba(0,0,0,.15);box-shadow:none}
+html:root[data-pt="nero"]{--bg:rgba(255,255,255,.06);--fg:#fff;--mut:#9a9aa3;--card:#111;--acc:#c6ff3d;--accfg:#0a0a0a;--ok:#c6ff3d;color-scheme:dark}
+html[data-pt="nero"],html[data-pt="nero"] body{background:#000}html[data-pt="nero"] body::before{background:#000}
+html[data-pt="nero"] .card,html[data-pt="nero"] .jp,html[data-pt="nero"] .cc,html[data-pt="nero"] .cand,html[data-pt="nero"] .thanks,html[data-pt="nero"] .hero{background:#111;border:1px solid #2a2a2a;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-pt="nero"] .hero{border-color:#c6ff3d}html[data-pt="nero"] .pip{background:#2a2a2a}html[data-pt="nero"] .pip.on{background:#c6ff3d;box-shadow:0 0 0 3px rgba(198,255,61,.25)}
+html[data-pt="nero"] .cc .nm{background:#111}html[data-pt="nero"] .cc.voted{border-color:#c6ff3d}html[data-pt="nero"] .cc.sel{border-color:#fff}
+html[data-pt="nero"] .sheet{background:#111;border-top:1px solid #2a2a2a}html[data-pt="nero"] .bar{background:#222}html[data-pt="nero"] .bar>i{background:#c6ff3d}
+html[data-pt="nero"] button.sec{background:#111;border:1px solid #333;color:#fff;box-shadow:none}html[data-pt="nero"] .cc .tick{background:#c6ff3d;color:#000}
+html:root[data-pt="neon"]{--bg:rgba(10,6,32,.5);--fg:#fff;--mut:rgba(224,216,255,.78);--card:rgba(120,60,255,.18);--acc:#ff4fa3;--accfg:#fff;--ok:#3df5b5;color-scheme:dark}
+html[data-pt="neon"],html[data-pt="neon"] body{background:#0b0820}
+html[data-pt="neon"] body::before{background:radial-gradient(50% 40% at 12% 4%,rgba(255,61,154,.55),transparent 65%),radial-gradient(50% 40% at 96% 28%,rgba(0,200,255,.42),transparent 65%),radial-gradient(60% 45% at 55% 100%,rgba(124,58,255,.62),transparent 65%),#0b0820}
+html[data-pt="neon"] .card,html[data-pt="neon"] .jp,html[data-pt="neon"] .cc,html[data-pt="neon"] .cand,html[data-pt="neon"] .thanks{background:linear-gradient(145deg,rgba(140,80,255,.3),rgba(40,20,100,.28));border:1px solid rgba(255,79,163,.5);box-shadow:0 0 28px rgba(255,79,163,.25)}
+html[data-pt="neon"] .hero{background:linear-gradient(135deg,#ff3d9a,#7c3aff 55%,#00c8ff);border:0;box-shadow:0 0 44px rgba(255,61,154,.45)}
+html[data-pt="neon"] .pip{background:rgba(255,255,255,.3)}html[data-pt="neon"] .pip.on{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+html[data-pt="neon"] .cc.voted,html[data-pt="neon"] .thanks{border-color:#3df5b5}html[data-pt="neon"] .cc.sel{border-color:#00c8ff;box-shadow:0 0 24px rgba(0,200,255,.5)}
+html[data-pt="neon"] .sheet{background:linear-gradient(145deg,rgba(60,20,120,.95),rgba(20,8,60,.97));border-top:1px solid rgba(255,79,163,.6)}
+html[data-pt="neon"] .bar{background:rgba(255,255,255,.16)}html[data-pt="neon"] .bar>i{background:linear-gradient(90deg,#00c8ff,#ff4fa3)}
+.thm{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.thm button{padding:0;border-radius:20px;overflow:hidden;text-align:left;border:2px solid rgba(255,255,255,.25);background:transparent;box-shadow:none;color:#fff}
+.thm button.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,241,179,.3)}.thm .sw{height:64px;display:flex;align-items:flex-end;padding:8px;font-size:12px;font-weight:700}.thm .tn{padding:8px 12px;font-weight:700;background:rgba(0,0,0,.35)}
 </style></head><body><main id="app"><p class="mut">Caricamento…</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -226,7 +255,7 @@ function pubView(){const root=el("div",{class:"pv"});
  return root}
 function classificaView(){const root=el("div",{class:"scr"});
  if(!cst){root.append(el("h1",{},"In attesa del contest…"));return root}
- root.append(el("h1",{},cst.name||"Classifica"),el("p",{class:"mut"},(cst.open?"Votazioni aperte":"Votazioni chiuse")+" · "+(cst.total||0)+" voti"),bars(ranked(cst.tally),cst.total));return root}
+ root.append(el("h1",{},cst.name||"Classifica"),el("p",{class:"mut"},(cst.open?"Votazioni aperte":"Votazioni chiuse")+" · "+(cst.total||0)+((cst.total||0)===1?" voto":" voti")),bars(ranked(cst.tally),cst.total));return root}
 function pickPhoto(cid){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";
  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
   im.onload=()=>{const S=260,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d"),m=Math.min(im.width,im.height);
@@ -252,13 +281,16 @@ function pubAdmin(){const root=el("div",{});
     try{await db.doc("contest/main").set({...(cst?{}:{open:false,show:false,tally:{},total:0,devices:0,eid:Date.now()}),name:f.name.trim(),cands,cids:cands.map(c=>c.id),max:Math.max(1,Math.min(10,parseInt(f.max)||2))},{merge:true});pform=null;msg=""}catch(e){msg="Errore nel salvataggio."}render()}}},"Salva"),
    cst?el("button",{class:"full sec",on:{click:()=>{pform=null;msg="";render()}}},"Annulla"):null,msg?el("p",{class:"err"},msg):null));return root}
  const r=tallyOf();
- root.append(el("h1",{},cst.name||"Contest"),el("p",{class:"mut"},r.tot+" voti · "+r.dev+" dispositivi · "+(cst.max||2)+" voti ciascuno"));
+ root.append(el("h1",{},cst.name||"Contest"),el("p",{class:"mut"},r.tot+(r.tot===1?" voto":" voti")+" · "+r.dev+(r.dev===1?" dispositivo":" dispositivi")+" · "+(cst.max||2)+" voti ciascuno"));
  root.append(el("div",{class:"card"},el("button",{class:"full"+(cst.open?" sec":""),on:{click:()=>db.doc("contest/main").update({open:!cst.open})}},cst.open?"Chiudi le votazioni":"Apri le votazioni"),
   el("p",{class:"mut"},cst.open?"Votazioni aperte: il pubblico può votare.":"Votazioni chiuse: nessuno può votare."),
   el("button",{class:"full sec",on:{click:()=>db.doc("contest/main").update({show:!cst.show})}},cst.show?"Nascondi la classifica al pubblico":"Mostra la classifica al pubblico")));
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Link per il pubblico (social)"),el("div",{class:"row"},el("code",{style:"word-break:break-all"},pubLink("#pubblico")),copyBtn(pubLink("#pubblico"))),
   el("div",{class:"mut",style:"margin-top:10px"},"Link per lo schermo TV (classifica live)"),el("div",{class:"row"},el("code",{style:"word-break:break-all"},pubLink("#classifica")),copyBtn(pubLink("#classifica")))));
  root.append(el("h2",{},"Classifica live"),el("div",{class:"card"},bars(ranked(r.t),r.tot)));
+ const THM=[["vetro","Vetro","linear-gradient(135deg,#d1694d,#6c8da3 60%,#d9a23e)","#fff"],["minimal","Minimal","#f4f3ef","#14141a"],["nero","Nero","#000 radial-gradient(circle at 80% 20%,rgba(198,255,61,.5),transparent 55%)","#c6ff3d"],["neon","Neon","linear-gradient(135deg,#ff3d9a,#7c3aff 55%,#00c8ff)","#fff"]];
+ root.append(el("h2",{},"Grafica del televoto"),el("div",{class:"card"},el("p",{class:"mut"},"Cambia subito lo schermo del pubblico e la classifica TV. Non cambia l’app dei giudici."),
+  el("div",{class:"thm"},THM.map(t=>el("button",{class:(cst.theme||"vetro")===t[0]?"on":"",on:{click:()=>db.doc("contest/main").update({theme:t[0]})}},el("div",{class:"sw",style:"background:"+t[2]+";color:"+t[3]},"Aa  ●●"),el("div",{class:"tn"},t[1]+((cst.theme||"vetro")===t[0]?" ✓":"")))))));
  root.append(el("h2",{},"Foto dei concorrenti"),el("div",{class:"card"},el("p",{class:"mut"},"Facoltative: se non le metti compare l’iniziale colorata."),cst.cands.map(c=>el("div",{class:"row"},av(c),el("b",{style:"flex:1"},c.name),
   el("button",{class:"sec sm",on:{click:()=>pickPhoto(c.id)}},c.img?"Cambia":"Aggiungi foto"),c.img?el("button",{class:"sec sm",on:{click:()=>db.doc("contest/main").update({cands:cst.cands.map(x=>x.id===c.id?{id:x.id,name:x.name}:x)})}},"✕"):null))));
  root.append(el("button",{class:"full sec",on:{click:()=>{if(!pubPdf()){msg="PDF non scaricato.";render()}}}},"Scarica PDF risultati"),el("button",{class:"full sec",on:{click:()=>{pform=null;msg="";pform={name:cst.name,names:cst.cands.map(c=>c.name).join("\n"),max:String(cst.max||2)};render()}}},"Modifica concorrenti e voti"));
@@ -267,6 +299,7 @@ function pubAdmin(){const root=el("div",{});
   try{const sn=await db.collection("pub").get();await Promise.all(sn.docs.map(d=>d.ref.delete()));await db.doc("contest/main").delete();pubs=[];msg=""}catch(e){msg="Errore nella chiusura."}render()});
  root.append(cb,msg?el("p",{class:"err"},msg):null);return root}
 function render(){let v;if(pubKind==="vote")v=pubView();else if(pubKind==="screen")v=classificaView();else if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminMode==="pub"?pubAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
+ if(pubKind&&cst&&cst.theme&&cst.theme!=="vetro")document.documentElement.dataset.pt=cst.theme;else delete document.documentElement.dataset.pt;
  const pn=isAdmin?jpanel():null;app.classList.toggle("wide",!!pn);
  app.replaceChildren(...(isAdmin?[modeBar()]:[]),...statusBar(),pn?el("div",{class:"lay"},pn,el("div",{class:"mainc"},v)):v);if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
 let armedKey="",armedT=null;
