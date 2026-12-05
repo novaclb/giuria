@@ -40,6 +40,20 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;text-align:left;
 @media print{.chips,button{display:none}}
 .warn{background:#f5c542;color:#1a1a1a;padding:10px 14px;border-radius:10px;margin:8px 0;font-weight:600}.mini{display:flex;gap:6px}
 .bign{font-size:34px;font-weight:800;line-height:1.5;word-spacing:.2em;margin-top:6px}.scr h1{font-size:40px}@media (min-width:1100px){.bign{font-size:52px}.scr h1{font-size:56px}}
+.jp{background:var(--card);border-radius:14px;padding:10px 14px;margin:6px 0 10px;position:sticky;top:0;z-index:5;box-shadow:0 0 0 4px var(--bg)}
+.jh{display:flex;align-items:center;gap:10px;cursor:pointer;justify-content:space-between}.jh .mut{font-size:13px}
+.dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:1}
+.dot{width:13px;height:13px;border-radius:50%;display:inline-block;flex:none;box-sizing:border-box;background:#888}
+.dot.r{background:#e5484d}.dot.y{background:#f5c542}.dot.g{background:var(--ok)}.dot.e{background:transparent;border:2px solid var(--mut)}
+.jl{display:none;margin-top:8px}.jp.open .jl{display:block}
+.jr{display:flex;align-items:center;gap:8px;padding:9px 4px;border-top:1px solid var(--bg);flex-wrap:wrap;cursor:pointer}
+.jr b{min-width:2.2em}.jn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jm{font-size:12px;color:var(--mut)}
+.jr.sel{background:var(--bg);border-radius:8px}.jact{display:flex;gap:6px;width:100%}.jact button{flex:1;padding:8px 10px;font-size:14px}
+.bar{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;margin:10px 0 4px}.bar>i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.jp.ok{outline:2px solid var(--ok)}.jhint{font-size:12px;color:var(--mut);margin-top:6px}
+@media (min-width:740px){#app.wide{max-width:1180px}#app>div.lay{display:grid!important;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start}
+ .lay>.mainc{order:1;min-width:0}.lay>.jp{order:2;top:12px;max-height:calc(100vh - 24px);overflow:auto;margin:10px 0}.jl{display:block}.dots,.jt{display:none}.jh{cursor:default}.jr{cursor:pointer}}
+@media (min-width:1100px){#app>div.lay{grid-template-columns:minmax(0,1fr) 310px}}
 </style></head><body><main id="app"><p class="mut">Caricamento…</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -70,8 +84,58 @@ async function savePdf(){
   y+=3;line("Dettaglio giudici",11,1);
   h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" T"+(x&&x.t||"-")+"/P"+(x&&x.p||"-")});line("N° "+n+": "+parts.join(" | "),9)})});
  try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download=("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
+
+/* ====== PANNELLO GIUDICI (stato in tempo reale) ====== */
+let jpOpen=false,selJ="";
+function beat(){if(!db||!uid||isAdmin||screenMode||!jMode||!jName)return;
+ const k="j0_"+(jMode==="cat"?(jEid||"x"):"camp");let j0=+load(k)||0;if(!j0){j0=Date.now();save(k,String(j0))}
+ db.doc("catvotes/J-"+uid).set({cat:"_j",r:-1,uid,name:jName,mode:jMode,j0,t:Date.now(),done:false}).catch(()=>{})}
+function roster(kind){const m=new Map();
+ cvotes.filter(v=>v.cat==="_j"&&(v.mode||"cat")===kind).forEach(v=>m.set(v.uid,{uid:v.uid,name:v.name||"?",j0:v.j0||0,t:v.t||0,hasDoc:true}));
+ if(kind==="cat"&&ev){const c=cats.find(x=>x.id===ev.active);if(c&&!c.done)cvotes.filter(v=>v.cat===c.id&&v.r===c.cur&&!m.has(v.uid)).forEach(v=>m.set(v.uid,{uid:v.uid,name:v.name||"?",j0:1e15,t:0}))}
+ return [...m.values()].sort((a,b)=>a.j0-b.j0||a.uid.localeCompare(b.uid))}
+function catSt(c,u){const r=c.rounds[c.cur],fin=r.type==="final",tot=fin?r.heats[0].nums.length:r.quota,v=cvotes.find(x=>x.cat===c.id&&x.r===c.cur&&x.uid===u.uid);
+ if(!v)return{s:0,k:0,tot};const k=fin?Object.keys(v.places||{}).length:(v.marks||[]).length;return{s:v.done?2:(k>0?1:0),k,tot}}
+function campSt(u){const h=Math.min(session.active,session.heats.length-1),nums=session.heats[h].numbers,v=votes.find(x=>x.id===u.uid),sc=(v&&v.scores)||{};let full=0,any=0;
+ nums.forEach(n=>{const x=sc[h+"-"+n]||{};if(x.t&&x.p)full++;if(x.t||x.p)any++});const fin=!!v&&(v.fin||[]).includes((session.sid||"0")+"-"+h);return{s:fin?2:any?1:0,k:full,tot:nums.length}}
+const jOn=u=>Date.now()-u.t<100000;
+function campPending(){if(!session)return 0;return roster("camp").filter(u=>jOn(u)&&campSt(u).s<2).length}
+async function forceDone(c,u){const v=cvotes.find(x=>x.cat===c.id&&x.r===c.cur&&x.uid===u.uid)||{};
+ try{await db.doc("catvotes/"+c.id+"-"+c.cur+"-"+u.uid).set({cat:c.id,r:c.cur,uid:u.uid,name:u.name,marks:v.marks||[],places:v.places||{},done:true})}catch(e){}}
+function jpanel(){
+ if(!isAdmin||screenMode)return null;let kind,title,sub="",need=0,st=null,cc=null;
+ if(adminMode==="cat"){if(!ev||evEdit)return null;kind="cat";need=ev.judges||0;cc=cats.find(x=>x.id===ev.active&&!x.done);
+  if(cc){title=cc.name;sub=cc.rounds[cc.cur].label;st=u=>catSt(cc,u)}else title=cats.length&&!cats.some(x=>!x.done)?"Gara conclusa":"Nessun turno in corso"}
+ else{if(!session||draft)return null;kind="camp";title=session.heats[Math.min(session.active,session.heats.length-1)].name;sub="batteria attiva";st=campSt}
+ const R=roster(kind),slots=Math.max(need,R.length),list=[];let ready=0;
+ for(let i=0;i<slots;i++){const u=R[i];if(!u){list.push({empty:true});continue}
+  const s=st?st(u):{s:0,k:0,tot:0};if(s.s===2)ready++;list.push({u,s,on:jOn(u)})}
+ const total=kind==="cat"?need:R.length,all=!!st&&total>0&&ready>=total;
+ const dots=el("span",{class:"dots"},list.map(x=>el("i",{class:"dot "+(x.empty?"e":["r","y","g"][x.s.s])})));
+ const body=el("div",{class:"jl"},list.map((x,i)=>{
+  if(x.empty)return el("div",{class:"jr",style:"cursor:default"},el("i",{class:"dot e"}),el("b",{},"G"+(i+1)),el("span",{class:"jn mut"},"in attesa di entrare"));
+  const u=x.u,s=x.s,sel=selJ===u.uid,txt=(!st?"in attesa":s.s===2?"completato":s.s===1?"in corso "+s.k+"/"+s.tot:"non iniziato")+(x.on?"":" · offline");
+  const row=el("div",{class:"jr"+(sel?" sel":""),on:{click:()=>{selJ=sel?"":u.uid;refreshPanel()}}},el("i",{class:"dot "+["r","y","g"][s.s]}),el("b",{},"G"+(i+1)),el("span",{class:"jn"},u.name),el("span",{class:"jm"},txt));
+  if(!sel)return row;
+  const acts=el("div",{class:"jact"});
+  if(kind==="cat"&&cc&&s.s<2){const b=el("button",{class:"sec"},"Segna completato");arm(b,"force"+u.uid,"Tocca ancora: conta i voti già dati",()=>forceDone(cc,u));acts.append(b)}
+  if(!x.on&&u.hasDoc){const b=el("button",{class:"sec"},"Rimuovi");arm(b,"rmj"+u.uid,"Tocca ancora per rimuovere",async()=>{try{await db.doc("catvotes/J-"+u.uid).delete()}catch(e){}selJ="";render()});acts.append(b)}
+  if(!acts.childNodes.length)acts.append(el("span",{class:"jm"},"Nessuna azione necessaria."));
+  return el("div",{},row,acts)}));
+ const warn=kind==="cat"&&R.filter(u=>u.hasDoc).length>need&&need>0?el("div",{class:"jhint"},"Sono entrati più giudici di quelli impostati ("+need+"). Controlla “Modifica evento”."):null;
+ return el("div",{class:"jp"+(jpOpen?" open":"")+(all?" ok":"")},
+  el("div",{class:"jh",on:{click:()=>{jpOpen=!jpOpen;refreshPanel()}}},el("div",{},el("b",{},"Giudici "+ready+" / "+(total||"?")),el("div",{class:"mut"},title+(sub?" · "+sub:""))),dots,el("span",{class:"jt"},jpOpen?"▴":"▾")),
+  slots?body:el("div",{class:"jl jhint"},"Nessun giudice collegato."),warn)}
+let campBusy="";
+function campAuto(){if(!isAdmin||!session||!session.open||!session.judges)return;
+ const h=Math.min(session.active,session.heats.length-1),key=(session.sid||"0")+"-"+h,n=votes.filter(v=>(v.fin||[]).includes(key)).length;
+ if(n>=session.judges){if(campBusy===key)return;campBusy=key;setTimeout(()=>{campBusy=""},2500);
+  db.doc("session/main").update(h<session.heats.length-1?{active:h+1,prog:{h:h+1,n:0}}:{open:false,prog:{h,n}}).catch(()=>{});return}
+ if(!session.prog||session.prog.h!==h||session.prog.n!==n)db.doc("session/main").update({prog:{h,n}}).catch(()=>{})}
+function refreshPanel(){const old=app.querySelector(".jp"),n=jpanel();if(old&&n)old.replaceWith(n);else if(!!old!==!!n)render()}
 function render(){let v;if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
- app.replaceChildren(...(isAdmin?[modeBar()]:[]),...statusBar(),v);if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
+ const pn=isAdmin?jpanel():null;app.classList.toggle("wide",!!pn);
+ app.replaceChildren(...(isAdmin?[modeBar()]:[]),...statusBar(),pn?el("div",{class:"lay"},pn,el("div",{class:"mainc"},v)):v);if(focusH!==null){const i=app.querySelector('[data-h="'+focusH+'"]');if(i)i.focus();focusH=null}}
 let armedKey="",armedT=null;
 function arm(btn,key,confirmLabel,fn){if(armedKey===key)btn.textContent=confirmLabel;
  btn.addEventListener("click",async()=>{if(armedKey!==key){armedKey=key;clearTimeout(armedT);armedT=setTimeout(()=>{armedKey="";render()},7000);render();return}armedKey="";clearTimeout(armedT);await fn()})}
@@ -118,7 +182,7 @@ function loginView(){
 function chips(cur,fn){return el("div",{class:"chips"},session.heats.map((h,i)=>el("button",{class:"chip"+(i===cur?" on":""),on:{click:()=>fn(i)}},h.name)))}
 
 let draft=null,focusH=null;
-function newDraft(){return{code:session?session.code:String(1000+Math.floor(Math.random()*9000)),raceName:session?(session.raceName||""):"",heats:session?session.heats.map(h=>({name:/^Batteria \d+$/.test(h.name)?"":h.name,numbers:[...h.numbers]})):[{numbers:[]}]}}
+function newDraft(){return{judges:session&&session.judges?String(session.judges):"",code:session?session.code:String(1000+Math.floor(Math.random()*9000)),raceName:session?(session.raceName||""):"",heats:session?session.heats.map(h=>({name:/^Batteria \d+$/.test(h.name)?"":h.name,numbers:[...h.numbers]})):[{numbers:[]}]}}
 function startEdit(){draft=newDraft();msg="";render()}
 function editorView(){
  const root=el("div",{},el("h1",{},session?"Modifica gara":"Nuova gara"));const rn=el("input",{placeholder:"Es. Camp Stage Latino",value:draft.raceName||"",maxlength:"80"});rn.addEventListener("input",()=>{draft.raceName=rn.value});root.append(el("div",{class:"card"},el("b",{},"Nome della gara"),el("p",{class:"mut"},"La data si inserisce da sola."),rn));
@@ -135,11 +199,12 @@ function editorView(){
    el("div",{class:"row"},inp,el("button",{on:{click:add}},"+"))))});
  root.append(el("button",{class:"full sec",on:{click:()=>{draft.heats.push({numbers:[]});focusH=draft.heats.length-1;render()}}},"+ Batteria"));
  const code=el("input",{value:draft.code,placeholder:"Codice giudici",inputmode:"numeric",maxlength:"8"});code.addEventListener("input",()=>{draft.code=code.value});
- root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice per i giudici"),code));
+ const jn=el("input",{type:"number",inputmode:"numeric",placeholder:"Es. 5",value:draft.judges||""});jn.addEventListener("input",()=>{draft.judges=jn.value});
+ root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice per i giudici"),code),el("div",{class:"card"},el("b",{},"Quanti giudici votano?"),el("p",{class:"mut"},"La batteria successiva parte da sola quando tutti hanno premuto Prosegui. Lascia vuoto per cambiare batteria a mano."),jn));
  if(msg)root.append(el("p",{class:"err"},msg));
  root.append(el("button",{class:"full",on:{click:async()=>{const heats=draft.heats.filter(h=>h.numbers.length).map((h,i)=>({name:(h.name||"").trim()||"Batteria "+(i+1),numbers:h.numbers}));
   if(!heats.length||!draft.code.trim()){msg="Aggiungi almeno un numero e il codice.";return render()}
-  try{await db.doc("session/main").set({heats,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
+  try{await db.doc("session/main").set({heats,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),judges:Math.max(0,Math.min(15,parseInt(draft.judges)||0)),sid:session&&session.sid||Date.now(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
  if(session)root.append(el("button",{class:"full sec",on:{click:()=>{draft=null;msg="";render()}}},"Annulla"));
  return root}
 function adminView(){
@@ -148,9 +213,13 @@ function adminView(){
  const root=el("div",{},el("h1",{},session.raceName||"Admin"),el("p",{class:"mut"},new Date().toLocaleDateString("it-IT")));
  if(viewHeat===null||viewHeat>=session.heats.length)viewHeat=session.active;
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice giudici"),el("div",{class:"code"},session.code),
-  el("div",{class:"row"},el("button",{class:"sec",on:{click:()=>{if(session.open)savePdf();db.doc("session/main").update({open:!session.open})}}},session.open?"Chiudi voti e scarica PDF":"Riapri voti"),
+  el("div",{class:"row"},(()=>{const pc=campPending(),cb=el("button",{class:"sec"},session.open?"Chiudi voti e scarica PDF":"Riapri voti"),go=()=>{if(session.open)savePdf();db.doc("session/main").update({open:!session.open})};
+    if(session.open&&pc>0)arm(cb,"campclose","Mancano "+pc+" giudici: tocca ancora",go);else cb.addEventListener("click",go);return cb})(),
    el("span",{class:"mut"},votes.length+" giudici")),session.open?null:el("button",{class:"full",on:{click:savePdf}},"Scarica PDF")));
- root.append(el("h2",{},"Batteria attiva per i giudici"),chips(session.active,i=>{viewHeat=i;db.doc("session/main").update({active:i})}));
+ root.append(el("h2",{},"Batteria attiva per i giudici"),chips(session.active,i=>{
+  if(i!==session.active&&campPending()>0&&armedKey!=="heat"+i){armedKey="heat"+i;clearTimeout(armedT);armedT=setTimeout(()=>{armedKey="";render()},7000);return render()}
+  armedKey="";viewHeat=i;db.doc("session/main").update({active:i})}));
+ if(armedKey.startsWith("heat"))root.append(el("div",{class:"warn"},"Mancano "+campPending()+" giudici su questa batteria. Tocca di nuovo la batteria per cambiare comunque."));
  root.append(el("h2",{},"Classifica"),chips(viewHeat,i=>{viewHeat=i;render()}));
  const r=ranking(viewHeat);let pos=0,prev=null;
  const tb=el("table",{},el("tr",{},el("th",{},"#"),el("th",{},"N°"),el("th",{},"Tecnica"),el("th",{},"Perf."),el("th",{},"Tot.")));
@@ -173,15 +242,25 @@ function judgeView(){
   root.append(el("h1",{},"Giuria"),el("div",{class:"card"},code,name,el("button",{class:"full",on:{click:()=>{
    if(code.value.trim()!==session.code){msg="Codice errato.";return render()}
    if(!name.value.trim()){msg="Inserisci il nome.";return render()}
-   judge={name:name.value.trim().slice(0,40),scores:(votes.find(v=>v.id===uid)||{}).scores||{}};save("giudice_nome",judge.name);msg="";render()}}},"Entra"),
+   judge={name:name.value.trim().slice(0,40),scores:(votes.find(v=>v.id===uid)||{}).scores||{},fin:(votes.find(v=>v.id===uid)||{}).fin||[]};save("giudice_nome",judge.name);msg="";render()}}},"Entra"),
    msg?el("p",{class:"err"},msg):null));return root}
  const h=Math.min(session.active,session.heats.length-1),heat=session.heats[h];
  root.append(el("p",{class:"mut"},(session.raceName?session.raceName+" · ":"")+new Date().toLocaleDateString("it-IT")),el("h1",{},heat.name),el("p",{class:"mut"},judge.name+(session.open?"":" · voti chiusi")));
+ const fkey=(session.sid||"0")+"-"+h,isFin=(judge.fin||[]).includes(fkey),isLast=h>=session.heats.length-1;
+ const complete=heat.numbers.every(n=>{const x=judge.scores[h+"-"+n]||{};return x.t&&x.p});
+ const sv=()=>track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores,fin:judge.fin||[]}));
+ if(isFin){
+  const pr=session.prog&&session.prog.h===h?session.prog.n:0,of=session.judges||0;
+  root.append(el("div",{class:"card done"},el("b",{},session.open?"Batteria completata ✓":"Gara conclusa. Grazie!"),
+   session.open?el("p",{class:"mut"},isLast?"Attendi che gli altri giudici abbiano completato: poi la gara è finita.":"Attendi che gli altri giudici abbiano completato: la prossima batteria si aprirà da sola."):null,
+   session.open&&of?el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(pr/of*100))+"%"})),el("div",{class:"mut"},pr+" / "+of+" giudici hanno completato")):null,
+   session.open?el("button",{class:"full sec",on:{click:()=>{judge.fin=judge.fin.filter(x=>x!==fkey);msg="";sv();render()}}},"Modifica i miei voti"):null));
+  return root}
  heat.numbers.forEach(n=>{const k=h+"-"+n,x=judge.scores[k]||{};
   const set=async(f,v)=>{if(!session.open){msg="Voti chiusi.";return render()}
-   judge.scores[k]={...x,[f]:v};msg="";render();
-   track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores}))};
+   judge.scores[k]={...x,[f]:v};msg="";render();sv()};
   root.append(el("div",{class:"card"+(x.t&&x.p?" done":"")},el("div",{class:"num"},n),scoreRow("Tecnica e qualità",x.t,v=>set("t",v)),scoreRow("Performance",x.p,v=>set("p",v))))});
+ if(complete&&session.open)root.append(el("button",{class:"full",on:{click:()=>{judge.fin=[...(judge.fin||[]).filter(x=>x!==fkey),fkey];msg="";sv();render()}}},isLast?"Concludi":"Prosegui"));
  if(msg)root.append(el("p",{class:"err"},msg));
  return root}
 
@@ -258,8 +337,12 @@ async function advance(c,rv){
   if(wasActive){const nx=nextInQueue(cats.map(x=>x.id===c.id?{...c2,id:c.id}:x));upd.active=nx?nx.id:"";upd.over=!nx}
   t.set(ref,c2);t.update(eref,upd)});pmsg=""}catch(e){pmsg="Errore nella chiusura del turno."}render()}
 function autoAdvance(){
- if(!isAdmin||!ev||!ev.active||!ev.judges)return;
- const c=cats.find(x=>x.id===ev.active);if(!c||c.done)return;
+ if(!isAdmin||!ev||!ev.active)return;
+ const c0=cats.find(x=>x.id===ev.active);
+ if(c0&&!c0.done){const k0=c0.id+"-"+c0.cur,n0=cvotes.filter(v=>v.cat===c0.id&&v.r===c0.cur&&v.done).length;
+  if(!ev.prog||ev.prog.k!==k0||ev.prog.n!==n0)db.doc("event/main").update({prog:{k:k0,n:n0}}).catch(()=>{})}
+ if(!ev.judges)return;
+ const c=c0;if(!c||c.done)return;
  const key=c.id+"-"+c.cur;if(closing===key)return;
  const rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur&&v.done);
  if(rv.length<ev.judges)return;
@@ -281,7 +364,7 @@ function livePanel(){
    if(!rv.length)b.addEventListener("click",()=>{pmsg="Nessun voto ancora.";render()});else arm(b,"now"+c.id,"Tocca ancora per chiudere",()=>advance(c,rv));
    wrap.append(el("div",{class:"card"},el("div",{class:"mut"},"In pista adesso"),el("b",{},c.name),el("p",{},r.label),
     el("p",{class:"big"},"Giudici pronti: "+dn+" / "+(ev.judges||"?")),
-    rv.length?el("p",{class:"mut"},rv.map(v=>(v.name||"?")+(v.done?" ✓":" …")).join(" · ")):el("p",{class:"mut"},"Nessun giudice ha ancora votato."),b,
+    b,
     pmsg?el("p",{class:"err"},pmsg):null))}}
  if(ev.last)wrap.append(el("div",{class:"card"},el("div",{class:"mut"},"Ultimo turno chiuso"),el("b",{},ev.last.name+" · "+ev.last.label),el("p",{},ev.last.text)));
  return wrap}
@@ -354,8 +437,8 @@ function judgeEntry(){const code=el("input",{placeholder:"Codice gara",inputmode
  return el("div",{},el("h1",{},"Giuria"),el("div",{class:"card"},code,name,el("button",{class:"full",on:{click:()=>{const c=code.value.trim();
   if(!name.value.trim()){msg="Inserisci il nome.";return render()}
   jName=name.value.trim().slice(0,40);save("giudice_nome",jName);
-  if(session&&c===session.code){judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{}};jMode="camp";msg="";return render()}
-  if(ev&&c===ev.code){jMode="cat";jEid=ev.eid;msg="";return render()}
+  if(session&&c===session.code){judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{},fin:(votes.find(v=>v.id===uid)||{}).fin||[]};jMode="camp";msg="";beat();return render()}
+  if(ev&&c===ev.code){jMode="cat";jEid=ev.eid;msg="";beat();return render()}
   msg="Codice errato.";render()}}},"Entra"),msg?el("p",{class:"err"},msg):null))}
 function catJudge(){
  const root=el("div",{});if(!ev){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},"Nessuna gara attiva."));return root}
@@ -380,7 +463,8 @@ function catJudge(){
    for(let k=1;k<=M;k++){const b=el("button",{class:cur===k?"on":"",on:{click:()=>{if(jm.done)return;if(cur===k)delete jm.places[n];else jm.places[n]=k;msg="";render();saveJ(c)}}},String(k));if(used.includes(k)&&cur!==k)b.disabled=true;row.append(b)}
    root.append(el("div",{class:"card"+(cur?" done":"")},row))})}
  const complete=fin?Object.keys(jm.places).length===r.heats[0].nums.length:jm.marks.length===r.quota;
- if(jm.done)root.append(el("div",{class:"card done"},el("b",{},(pend||saveErr)?"Invio in corso…":"Voto inviato ✓"),el("p",{class:"mut"},(pend||saveErr)?"Tieni aperta la pagina finché non compare ✓.":"In attesa degli altri giudici…"),el("button",{class:"full sec",on:{click:()=>{jm.done=false;msg="";saveJ(c);render()}}},"Modifica il mio voto")));
+ if(jm.done)root.append(el("div",{class:"card done"},el("b",{},(pend||saveErr)?"Invio in corso…":"Voto inviato ✓"),el("p",{class:"mut"},(pend||saveErr)?"Tieni aperta la pagina finché non compare ✓.":"Attendi che gli altri giudici abbiano completato."),
+  ev.judges&&!(pend||saveErr)?(()=>{const n=ev.prog&&ev.prog.k===key?ev.prog.n:0;return el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(n/ev.judges*100))+"%"})),el("div",{class:"mut"},n+" / "+ev.judges+" giudici hanno completato"))})():null,el("button",{class:"full sec",on:{click:()=>{jm.done=false;msg="";saveJ(c);render()}}},"Modifica il mio voto")));
  else if(complete)root.append(el("button",{class:"full",on:{click:()=>{jm.done=true;msg="";saveJ(c);render()}}},"Prosegui"));
  if(msg)root.append(el("p",{class:"err"},msg));return root}
 
@@ -404,17 +488,21 @@ function startApp(admin){
  if(started)return;started=true;isAdmin=admin;uid=auth.currentUser.uid;
  const evL=()=>db.doc("event/main").onSnapshot(s=>{ev=s.exists?s.data():null;render();if(isAdmin)autoAdvance()},onErr);
  if(screenMode){evL();db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render()},onErr);render();return}
- db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render()},onErr);
+ db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render();campAuto()},onErr);
  evL();
  if(isAdmin){
-  db.collection("votes").onSnapshot(s=>{votes=s.docs.map(d=>({id:d.id,...d.data()}));render()},onErr);
+  db.collection("votes").onSnapshot(s=>{votes=s.docs.map(d=>({id:d.id,...d.data()}));render();campAuto()},onErr);
   db.collection("cat").onSnapshot(s=>{cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));render();autoAdvance()},onErr);
-  db.collection("catvotes").onSnapshot(s=>{cvotes=s.docs.map(d=>({id:d.id,...d.data()}));render();autoAdvance()},onErr);
+  db.collection("catvotes").onSnapshot(s=>{cvotes=s.docs.map(d=>({id:d.id,...d.data()}));
+   const ch=s.docChanges(),beatOnly=ch.length>0&&ch.every(x=>x.type==="modified"&&x.doc.id.startsWith("J-"));
+   if(beatOnly)refreshPanel();else render();autoAdvance()},onErr);
+  setInterval(refreshPanel,10000);
   const hb=()=>{if(navigator.onLine)db.doc("presence/admin").set({t:Date.now()}).catch(()=>{})};hb();setInterval(hb,15000);
   keepAwake();document.addEventListener("visibilitychange",()=>{keepAwake();hb()});
   db.doc("config/admin").delete().catch(()=>{});
  }else{
-  db.doc("votes/"+uid).onSnapshot(s=>{votes=s.exists?[{id:uid,...s.data()}]:[];if(judge&&s.exists&&!Object.keys(judge.scores).length)judge.scores=s.data().scores||{};render()},onErr);
+  db.doc("votes/"+uid).onSnapshot(s=>{votes=s.exists?[{id:uid,...s.data()}]:[];if(judge&&s.exists&&!Object.keys(judge.scores).length){judge.scores=s.data().scores||{};judge.fin=s.data().fin||[]}render()},onErr);
+  setInterval(beat,40000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")beat()});window.addEventListener("online",beat);
   adminSeen=Date.now();db.doc("presence/admin").onSnapshot(()=>{adminSeen=Date.now();if(adminWarn){adminWarn=false;render()}},()=>{});
   setInterval(()=>{const w=jMode==="cat"&&Date.now()-adminSeen>45000;if(w!==adminWarn){adminWarn=w;render()}},10000);
  }
