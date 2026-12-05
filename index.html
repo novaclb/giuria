@@ -52,6 +52,18 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;text-align:left;
 .bar{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;margin:10px 0 4px}.bar>i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .cand{display:block;width:100%;text-align:left;font-size:20px;padding:18px 16px;margin:8px 0;background:var(--card);color:var(--fg);border:2px solid var(--card);border-radius:14px}
 .cand.sel{border-color:var(--acc)}.cand.voted{border-color:var(--ok)}.bw{margin:14px 0}.bw .row{margin:0}.scr .bar{height:26px;border-radius:13px}.scr .bw b,.scr .bw span{font-size:26px}
+.hero{background:linear-gradient(135deg,var(--acc),#7a3cff);color:#fff;border-radius:22px;padding:20px 16px;text-align:center;margin:4px 0 16px}
+.hero h1{color:#fff;font-size:30px;margin:0}.hero p{margin:6px 0 0;color:rgba(255,255,255,.9)}
+.pips{display:flex;gap:10px;justify-content:center;margin-top:12px}.pip{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.3)}.pip.on{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.cg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media (min-width:700px){.cg{grid-template-columns:repeat(3,1fr)}}
+.cc{position:relative;padding:0;border-radius:18px;overflow:hidden;background:var(--card);color:var(--fg);border:3px solid transparent;text-align:center;transition:transform .15s}
+.cc img,.cc .ph{width:100%;aspect-ratio:1;display:block;object-fit:cover}.cc .ph{display:flex;align-items:center;justify-content:center;font-size:60px;font-weight:800;color:#fff}
+.cc .nm{padding:10px 6px 12px;font-weight:700;font-size:18px}.cc.sel{border-color:var(--acc);transform:scale(.97)}.cc.voted{border-color:var(--ok)}.cc.off{opacity:.45}
+.cc .tick{position:absolute;top:8px;right:8px;background:var(--ok);color:#fff;border-radius:50%;width:32px;height:32px;line-height:32px;font-size:18px}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);padding:16px 16px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:20;display:flex;flex-direction:column;gap:10px;align-items:center}
+.sheet .jact{width:100%;max-width:520px}.av{width:56px;height:56px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:24px;flex:none}
+.thanks{background:var(--card);border-radius:18px;padding:16px;text-align:center;margin:0 0 14px;border:2px solid var(--ok)}
+.bw .rw{display:flex;align-items:center;gap:12px}.bw .rw>div{flex:1;min-width:0}.scr .av{width:84px;height:84px;font-size:36px}.bw.lead .bar>i{background:var(--acc)}
 .jp.ok{outline:2px solid var(--ok)}.jhint{font-size:12px;color:var(--mut);margin-top:6px}
 @media (min-width:740px){#app.wide{max-width:1180px}#app>div.lay{display:grid!important;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start}
  .lay>.mainc{order:1;min-width:0}.lay>.jp{order:2;top:12px;max-height:calc(100vh - 24px);overflow:auto;margin:10px 0}.jl{display:block}.dots,.jt{display:none}.jh{cursor:default}.jr{cursor:pointer}}
@@ -144,25 +156,39 @@ function tallyOf(){const t={};(cst?cst.cands:[]).forEach(c=>{t[c.id]=0});let dev
 function pubSync(){if(!isAdmin||!cst)return;const r=tallyOf(),old=cst.tally||{};
  if(cst.cands.every(c=>old[c.id]===r.t[c.id])&&r.dev===cst.devices&&r.tot===cst.total)return;
  clearTimeout(pubT);pubT=setTimeout(()=>{db.doc("contest/main").update({tally:r.t,devices:r.dev,total:r.tot}).catch(()=>{})},1200)}
-function bars(list,total){const mx=Math.max(1,...list.map(x=>x.n));
- return el("div",{},list.map(x=>el("div",{class:"bw"},el("div",{class:"row"},el("b",{},x.name),el("span",{},x.n+" ("+(total?Math.round(x.n/total*100):0)+"%)")),el("div",{class:"bar"},el("i",{style:"width:"+Math.round(x.n/mx*100)+"%"})))))}
-function ranked(t){return(cst.cands||[]).map(c=>({name:c.name,n:(t||{})[c.id]||0})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}
+const HUES=["#e5484d","#f76b15","#d6a100","#30a46c","#0090ff","#7a3cff","#d6409f","#12a594"];
+function av(c,cls){if(c.img)return el("img",{class:cls||"av",src:c.img,alt:c.name});let h=0;for(const ch of c.name)h=(h*31+ch.charCodeAt(0))%HUES.length;
+ return el("div",{class:cls||"av",style:"background:"+HUES[h]},(c.name.trim()[0]||"?").toUpperCase())}
+function bars(list,total){const mx=Math.max(1,...list.map(x=>x.n)),top=list.length&&list[0].n>0?list[0].n:-1;
+ return el("div",{},list.map(x=>el("div",{class:"bw"+(x.n===top?" lead":"")},el("div",{class:"rw"},av(x),el("div",{},el("div",{class:"row"},el("b",{},x.name),el("span",{},x.n+" ("+(total?Math.round(x.n/total*100):0)+"%)")),el("div",{class:"bar"},el("i",{style:"width:"+Math.round(x.n/mx*100)+"%"})))))))}
+function ranked(t){return(cst.cands||[]).map(c=>({...c,n:(t||{})[c.id]||0})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}
 async function castVote(){const id=pick,max=cst.max||2;if(!id||!cst.open||mine.includes(id)||mine.length>=max)return;
  pick="";pubErr="";const next=[...mine,id];mine=next;render();
  try{await db.doc("pub/"+uid).set({v:next})}catch(e){mine=mine.filter(x=>x!==id);pubErr="Voto non inviato: le votazioni potrebbero essere chiuse o manca la rete. Riprova.";render()}}
-function pubView(){const root=el("div",{});
- if(!cst){root.append(el("h1",{},"Votazioni"),el("p",{class:"mut"},"Nessun contest attivo al momento."));return root}
- const max=cst.max||2,left=Math.max(0,max-mine.length);
- root.append(el("h1",{},cst.name||"Vota"),el("p",{class:"mut"},!cst.open?(mine.length||cst.total?"Votazioni chiuse. Grazie per aver votato!":"Le votazioni non sono ancora aperte."):left?"Hai ancora "+left+(left===1?" voto":" voti")+". Tocca il nome che vuoi votare.":"Hai usato tutti i tuoi voti. Grazie!"));
- if(pick&&cst.open&&left){const c=cst.cands.find(x=>x.id===pick);if(c)root.append(el("div",{class:"jp"},el("b",{},"Votare "+c.name+"?"),el("div",{class:"jact",style:"margin-top:8px"},el("button",{on:{click:castVote}},"Conferma voto"),el("button",{class:"sec",on:{click:()=>{pick="";render()}}},"Annulla"))))}
+function pubView(){const root=el("div",{class:"pv"});
+ if(!cst){root.append(el("div",{class:"hero"},el("h1",{},"Votazioni"),el("p",{},"Nessun contest attivo al momento.")));return root}
+ const max=cst.max||2,left=Math.max(0,max-mine.length),pips=el("div",{class:"pips"});for(let i=0;i<max;i++)pips.append(el("i",{class:"pip"+(i<left?" on":"")}));
+ root.append(el("div",{class:"hero"},el("h1",{},cst.name||"Vota"),el("p",{},!cst.open?(mine.length||cst.total?"Votazioni chiuse. Grazie per aver votato!":"Le votazioni non sono ancora aperte."):left?"Tocca chi vuoi votare":"Hai usato tutti i tuoi voti"),cst.open||!mine.length?pips:null,
+  cst.open&&left?el("p",{style:"font-size:14px"},"Hai ancora "+left+(left===1?" voto":" voti")):null));
+ if(mine.length&&(!left||!cst.open))root.append(el("div",{class:"thanks"},el("b",{},"Grazie per aver votato! 🎉"),el("p",{class:"mut"},"Hai votato: "+mine.map(id=>(cst.cands.find(c=>c.id===id)||{name:"?"}).name).join(" e ")),
+  navigator.share?el("button",{class:"full sec",on:{click:()=>{navigator.share({title:cst.name||"Contest",text:"Vota anche tu: "+(cst.name||""),url:location.href.split("#")[0]+"#pubblico"}).catch(()=>{})}}},"Condividi con gli amici"):null));
  if(pubErr)root.append(el("p",{class:"err"},pubErr));
- (cst.cands||[]).forEach(c=>{const voted=mine.includes(c.id),b=el("button",{class:"cand"+(voted?" voted":"")+(pick===c.id?" sel":""),on:{click:()=>{if(voted||!cst.open||!left)return;pick=c.id;pubErr="";render()}}},c.name+(voted?"  ✓":""));
-  if(!cst.open||(!left&&!voted))b.style.opacity=voted?"1":".5";root.append(b)});
+ const g=el("div",{class:"cg"});
+ (cst.cands||[]).forEach(c=>{const voted=mine.includes(c.id),can=cst.open&&left&&!voted;
+  g.append(el("button",{class:"cc"+(voted?" voted":"")+(pick===c.id?" sel":"")+((!voted&&!can)?" off":""),on:{click:()=>{if(!can)return;pick=c.id;pubErr="";render()}}},av(c,c.img?"":"ph"),voted?el("span",{class:"tick"},"✓"):null,el("div",{class:"nm"},c.name)))});
+ root.append(g);
  if(cst.show&&cst.tally)root.append(el("h2",{},"Classifica"),bars(ranked(cst.tally),cst.total));
+ if(pick&&cst.open&&left){const c=cst.cands.find(x=>x.id===pick);if(c){root.append(el("div",{style:"height:150px"}),el("div",{class:"sheet"},av(c),el("b",{style:"font-size:20px"},"Votare "+c.name+"?"),el("div",{class:"jact"},el("button",{on:{click:castVote}},"Conferma voto"),el("button",{class:"sec",on:{click:()=>{pick="";render()}}},"Annulla"))))}}
  return root}
 function classificaView(){const root=el("div",{class:"scr"});
  if(!cst){root.append(el("h1",{},"In attesa del contest…"));return root}
  root.append(el("h1",{},cst.name||"Classifica"),el("p",{class:"mut"},(cst.open?"Votazioni aperte":"Votazioni chiuse")+" · "+(cst.total||0)+" voti"),bars(ranked(cst.tally),cst.total));return root}
+function pickPhoto(cid){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";
+ inp.onchange=()=>{const f=inp.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=()=>{const S=260,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d"),m=Math.min(im.width,im.height);
+   x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);
+   db.doc("contest/main").update({cands:cst.cands.map(c=>c.id===cid?{...c,img:cv.toDataURL("image/jpeg",.72)}:c)}).catch(()=>{msg="Foto non salvata.";render()})};
+  im.onerror=()=>{msg="Foto non leggibile.";render()};im.src=u};inp.click()}
 function pubLink(h){return location.href.split("#")[0]+h}
 function copyBtn(txt){const b=el("button",{class:"sec sm"},"Copia");b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(txt);b.textContent="Copiato ✓"}catch(e){b.textContent="Tieni premuto il link"}});return b}
 function pubPdf(){if(!window.jspdf){return false}
@@ -189,6 +215,8 @@ function pubAdmin(){const root=el("div",{});
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Link per il pubblico (social)"),el("div",{class:"row"},el("code",{style:"word-break:break-all"},pubLink("#pubblico")),copyBtn(pubLink("#pubblico"))),
   el("div",{class:"mut",style:"margin-top:10px"},"Link per lo schermo TV (classifica live)"),el("div",{class:"row"},el("code",{style:"word-break:break-all"},pubLink("#classifica")),copyBtn(pubLink("#classifica")))));
  root.append(el("h2",{},"Classifica live"),el("div",{class:"card"},bars(ranked(r.t),r.tot)));
+ root.append(el("h2",{},"Foto dei concorrenti"),el("div",{class:"card"},el("p",{class:"mut"},"Facoltative: se non le metti compare l’iniziale colorata."),cst.cands.map(c=>el("div",{class:"row"},av(c),el("b",{style:"flex:1"},c.name),
+  el("button",{class:"sec sm",on:{click:()=>pickPhoto(c.id)}},c.img?"Cambia":"Aggiungi foto"),c.img?el("button",{class:"sec sm",on:{click:()=>db.doc("contest/main").update({cands:cst.cands.map(x=>x.id===c.id?{id:x.id,name:x.name}:x)})}},"✕"):null))));
  root.append(el("button",{class:"full sec",on:{click:()=>{if(!pubPdf()){msg="PDF non scaricato.";render()}}}},"Scarica PDF risultati"),el("button",{class:"full sec",on:{click:()=>{pform=null;msg="";pform={name:cst.name,names:cst.cands.map(c=>c.name).join("\n"),max:String(cst.max||2)};render()}}},"Modifica concorrenti e voti"));
  const cb=el("button",{class:"full sec"},"Chiudi contest e azzera");
  arm(cb,"pubend","Tocca ancora: scarica il PDF e cancella tutto",async()=>{if(!pubPdf()){msg="PDF non scaricato: non ho cancellato nulla.";return render()}
@@ -208,6 +236,8 @@ function statusBar(){const out=[];
  if(!isAdmin&&!screenMode&&jMode&&(pend>0||saveErr||savedOnce))out.push(el("div",{class:saveErr?"warn":"mut"},pend>0?"Invio in corso…":saveErr?"Voto non inviato: controlla la connessione.":"Salvato ✓"));
  return out}
 async function keepAwake(){try{if("wakeLock" in navigator&&document.visibilityState==="visible")wl=await navigator.wakeLock.request("screen")}catch(e){}}
+function revealBtn(c){const on=(ev.reveal||[]).includes(c.id);
+ return el("button",{class:"full"+(on?"":" sec"),on:{click:()=>{const r=ev.reveal||[];db.doc("event/main").update({reveal:on?r.filter(x=>x!==c.id):[...r,c.id]})}}},on?"Classifica sullo schermo ✓ (tocca per nascondere)":"Mostra classifica sullo schermo")}
 async function moveCat(c,d){const l=cats.filter(x=>!x.done),i=l.findIndex(x=>x.id===c.id),o=l[i+d];if(!o)return;
  try{const b=db.batch();b.update(db.doc("cat/"+c.id),{order:o.order});b.update(db.doc("cat/"+o.id),{order:c.order});await b.commit()}catch(e){pmsg="Errore nello spostamento.";render()}}
 async function undoRound(c){
@@ -231,7 +261,8 @@ function screenView(){
  else if(ev.over)root.append(el("h2",{},"Gara conclusa"));
  cats.forEach(k=>{const parts=[];k.rounds.forEach(r=>{if(r.closed&&r.type==="cross")parts.push(el("p",{},el("b",{},r.label+": "),"passano "+r.qualified.join(", ")))});
   const fr=k.rounds[k.rounds.length-1];
-  if(k.done&&fr.type==="final"){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°")));fr.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n))));parts.push(tb)}
+  if(k.done&&fr.type==="final"&&!(ev.reveal||[]).includes(k.id))parts.push(el("p",{class:"mut"},"Categoria conclusa"));
+  else if(k.done&&fr.type==="final"){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°")));fr.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n))));parts.push(tb)}
   if(parts.length)root.append(el("div",{class:"card"},el("h2",{},k.name),...parts))});
  return root}
 function loginView(){
@@ -461,7 +492,7 @@ function catAdmin(){
  cats.forEach(c=>{const r=c.rounds[c.cur],on=ev.active===c.id;
   root.append(el("div",{class:"card"},el("b",{},c.name),el("p",{class:"mut"},c.numbers.length+" numeri · "+(c.done?"Conclusa":r.label)),
    el("div",{class:"row"},c.done?null:el("span",{class:"mini"},el("button",{class:"sec sm",on:{click:()=>moveCat(c,-1)}},"▲"),el("button",{class:"sec sm",on:{click:()=>moveCat(c,1)}},"▼")),el("button",{class:"sec",on:{click:()=>{selCat=c.id;msg="";render()}}},"Apri"),
-    el("button",{class:on?"":"sec",on:{click:()=>db.doc("event/main").update({active:c.id})}},on?"In pista ✓":"Metti in pista"))))});
+    el("button",{class:on?"":"sec",on:{click:()=>db.doc("event/main").update({active:c.id})}},on?"In pista ✓":"Metti in pista")),c.done?revealBtn(c):null))});
  if(cats.length)root.append(el("button",{class:"full sec",on:{click:()=>catPdf(cats)}},"Scarica PDF di tutta la gara"));
  if(!cats.length||cats.some(c=>!c.done))root.append(closeComp());
  return root}
@@ -473,7 +504,7 @@ function catDetail(){
  const last=c.rounds[c.rounds.length-1];
  if(c.done){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°"),el("th",{},"Somma")));
   last.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n),el("td",{},String(x.sum)))));
-  root.append(el("h2",{},"Classifica finale"),el("div",{class:"card"},tb))}
+  root.append(el("h2",{},"Classifica finale"),el("div",{class:"card"},tb),el("p",{class:"mut"},"Sullo schermo la classifica resta nascosta finché non la mostri tu."),revealBtn(c))}
  else{const r=c.rounds[c.cur],rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur),fin=r.type==="final",tot=fin?r.heats[0].nums.length:r.quota;
   const cnt=v=>fin?Object.keys(v.places||{}).length:(v.marks||[]).length;
   root.append(el("h2",{},r.label),el("div",{class:"card"},r.heats.map((h,i)=>el("p",{},el("b",{},fin?"Finalisti: ":"Batteria "+(i+1)+": "),h.nums.join(", ")))),
