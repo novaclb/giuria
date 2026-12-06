@@ -548,6 +548,8 @@ const athDoc={cat:null,camp:null},athMap={cat:new Map(),camp:new Map()};
 function setAth(k,d){athDoc[k]=d;athMap[k]=new Map(((d&&d.list)||[]).map(a=>[String(a.n),((a.first||"")+" "+(a.last||"")).trim()]))}
 const athName=(k,n)=>athMap[k].get(String(n))||"";
 const impS={cat:{txt:"",bands:"",size:"12",merge:false,res:null,msg:""},camp:{txt:"",size:"10",merge:false,res:null,msg:""}};
+function ageTok(x){const m=String(x||"").match(/\b(?:(under|over)\s*\.?\s*|([uo]))(\d{1,2})\b/i);if(!m)return null;const u=/^u/i.test(m[1]||m[2]);
+ return{lbl:(u?"Under ":"Over ")+m[3],ord:(u?0:100)+ +m[3],rest:String(x).replace(m[0],"").replace(/\s+/g," ").replace(/^[\s·\-–,]+|[\s·\-–,]+$/g,"")}}
 function parseAth(txt,kind,bandTxt){
  const lines=txt.replace(/\r/g,"").split("\n").filter(l=>l.trim());if(!lines.length)return{errs:["Incolla prima le righe del foglio."]};
  const l0=lines[0],c1=(l0.match(/;/g)||[]).length,c2=(l0.match(/,/g)||[]).length,d=l0.includes("\t")?"\t":(c1>=c2&&c1>0?";":",");
@@ -563,18 +565,19 @@ function parseAth(txt,kind,bandTxt){
   if(!num){errs.push("Riga "+(k+(hdr?2:1))+": manca il numero.");return}
   const raw=iA>=0?(r[iA]||""):"",bm=raw.match(/^(\d+)\s*[-–\/]\s*(\d+)$/);let age=iA>=0?parseInt(r[iA]):NaN;if(age>1900)age=new Date().getFullYear()-age;
   const a={n:num,first:iF>=0?r[iF]||"":"",last:iL>=0?r[iL]||"":"",cat:(iC>=0&&r[iC])||"Senza categoria",age:isNaN(age)?0:age,band:bm&&+bm[1]<+bm[2]&&+bm[1]<100?bm[1]+"-"+bm[2]:""};
+  {const tA=ageTok(raw),tC=ageTok(r[iC]);const t=tA||tC;a.lbl=t?t.lbl:"";a.ord=t?t.ord:0;a.cls=tC?tC.rest:a.cat}
   if(seen.has(num))dup.add(num);seen.set(num,1);list.push(a)});
  if(dup.size)errs.push("Numeri ripetuti: "+[...dup].slice(0,12).join(", ")+(dup.size>12?"…":"")+". Ogni atleta deve avere un numero diverso.");
  if(!list.length&&!errs.length)errs.push("Non ho trovato atleti.");
  const bands=(bandTxt||"").split(/[,;\n]+/).map(x=>x.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/)).filter(Boolean).map(m=>({a:+m[1],b:+m[2],l:m[1]+"-"+m[2]}));
  const clsN=c=>/^[A-Za-z]$/.test(c)?"Classe "+c.toUpperCase():c;
- list.forEach(a=>{const bd=a.band||(a.age>0&&(bands.find(x=>a.age>=x.a&&a.age<=x.b)||{}).l)||"";a.bl=bd;a.cn=(bd?bd:(a.age>0?a.age+" anni":""))+(bd||a.age>0?" ":"")+clsN(a.cat)});
+ list.forEach(a=>{const bd=a.lbl||a.band||(a.age>0&&(bands.find(x=>a.age>=x.a&&a.age<=x.b)||{}).l)||"";a.bl=bd;a.cn=[bd||(a.age>0?a.age+" anni":""),a.cls?clsN(a.cls):""].filter(Boolean).join(" ")||"Senza categoria"});
  if(bands.length){const out=list.filter(a=>a.age>0&&!a.band&&!a.bl).length;if(out)warns.push(out+" atleti hanno un’età fuori dalle fasce: li lascio con la loro età singola.")}
  let cats=[];
- if(kind==="cat"){const ord=[];list.forEach(a=>{if(!ord.includes(a.cat))ord.push(a.cat)});
-  list.forEach(a=>{let c=cats.find(x=>x.name===a.cn);if(!c)cats.push(c={name:a.cn,n:0,o:ord.indexOf(a.cat),age:a.age});c.n++;c.age=Math.min(c.age,a.age)});
+ if(kind==="cat"){const ord=[];list.forEach(a=>{if(!ord.includes(a.cls))ord.push(a.cls)});const ky=a=>a.ord||a.age;
+  list.forEach(a=>{let c=cats.find(x=>x.name===a.cn);if(!c)cats.push(c={name:a.cn,n:0,o:ord.indexOf(a.cls),age:ky(a)});c.n++;c.age=Math.min(c.age,ky(a))});
   cats.sort((x,y)=>x.o-y.o||x.age-y.age);
-  if(list.length&&!list.every(a=>a.age>0))warns.push("Alcuni atleti non hanno l’età: finiscono in una categoria solo con il nome della classe.");
+  if(list.length&&!list.every(a=>a.age>0||a.lbl))warns.push("Alcuni atleti non hanno l’età: finiscono in una categoria solo con il nome della classe.");
   const one=cats.filter(c=>c.n<2).length;if(one)warns.push(one+" categorie hanno un solo atleta: le creo lo stesso, direttamente come finale.")}
  else list.forEach(a=>{let c=cats.find(x=>x.name===a.cat);if(!c)cats.push(c={name:a.cat,n:0});c.n++});
  return{list,cats,errs,warns,hasAge:list.length>0&&list.every(a=>a.age>0)}}
