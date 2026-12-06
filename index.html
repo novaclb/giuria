@@ -547,8 +547,8 @@ function ranges(a){const n=a.map(Number).filter(x=>!isNaN(x)).sort((x,y)=>x-y),o
 const athDoc={cat:null,camp:null},athMap={cat:new Map(),camp:new Map()};
 function setAth(k,d){athDoc[k]=d;athMap[k]=new Map(((d&&d.list)||[]).map(a=>[String(a.n),((a.first||"")+" "+(a.last||"")).trim()]))}
 const athName=(k,n)=>athMap[k].get(String(n))||"";
-const impS={cat:{txt:"",size:"12",merge:false,res:null,msg:""},camp:{txt:"",size:"10",merge:false,res:null,msg:""}};
-function parseAth(txt,kind){
+const impS={cat:{txt:"",bands:"",size:"12",merge:false,res:null,msg:""},camp:{txt:"",size:"10",merge:false,res:null,msg:""}};
+function parseAth(txt,kind,bandTxt){
  const lines=txt.replace(/\r/g,"").split("\n").filter(l=>l.trim());if(!lines.length)return{errs:["Incolla prima le righe del foglio."]};
  const l0=lines[0],c1=(l0.match(/;/g)||[]).length,c2=(l0.match(/,/g)||[]).length,d=l0.includes("\t")?"\t":(c1>=c2&&c1>0?";":",");
  const split=l=>{const out=[];let cur="",q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){out.push(cur);cur=""}else cur+=ch}out.push(cur);return out.map(x=>x.trim())};
@@ -561,15 +561,18 @@ function parseAth(txt,kind){
  const list=[],seen=new Map(),dup=new Set();
  rows.forEach((r,k)=>{const num=(r[iN]||"").replace(/\s+/g,"");if(!r.some(x=>x))return;
   if(!num){errs.push("Riga "+(k+(hdr?2:1))+": manca il numero.");return}
-  let age=iA>=0?parseInt(r[iA]):NaN;if(age>1900)age=new Date().getFullYear()-age;
-  const a={n:num,first:iF>=0?r[iF]||"":"",last:iL>=0?r[iL]||"":"",cat:(iC>=0&&r[iC])||"Senza categoria",age:isNaN(age)?0:age};
+  const raw=iA>=0?(r[iA]||""):"",bm=raw.match(/^(\d+)\s*[-–\/]\s*(\d+)$/);let age=iA>=0?parseInt(r[iA]):NaN;if(age>1900)age=new Date().getFullYear()-age;
+  const a={n:num,first:iF>=0?r[iF]||"":"",last:iL>=0?r[iL]||"":"",cat:(iC>=0&&r[iC])||"Senza categoria",age:isNaN(age)?0:age,band:bm&&+bm[1]<+bm[2]&&+bm[1]<100?bm[1]+"-"+bm[2]:""};
   if(seen.has(num))dup.add(num);seen.set(num,1);list.push(a)});
  if(dup.size)errs.push("Numeri ripetuti: "+[...dup].slice(0,12).join(", ")+(dup.size>12?"…":"")+". Ogni atleta deve avere un numero diverso.");
  if(!list.length&&!errs.length)errs.push("Non ho trovato atleti.");
- list.forEach(a=>{a.cn=a.cat+(a.age>0?" · "+a.age+" anni":"")});
+ const bands=(bandTxt||"").split(/[,;\n]+/).map(x=>x.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/)).filter(Boolean).map(m=>({a:+m[1],b:+m[2],l:m[1]+"-"+m[2]}));
+ const clsN=c=>/^[A-Za-z]$/.test(c)?"Classe "+c.toUpperCase():c;
+ list.forEach(a=>{const bd=a.band||(a.age>0&&(bands.find(x=>a.age>=x.a&&a.age<=x.b)||{}).l)||"";a.bl=bd;a.cn=(bd?bd:(a.age>0?a.age+" anni":""))+(bd||a.age>0?" ":"")+clsN(a.cat)});
+ if(bands.length){const out=list.filter(a=>a.age>0&&!a.band&&!a.bl).length;if(out)warns.push(out+" atleti hanno un’età fuori dalle fasce: li lascio con la loro età singola.")}
  let cats=[];
  if(kind==="cat"){const ord=[];list.forEach(a=>{if(!ord.includes(a.cat))ord.push(a.cat)});
-  list.forEach(a=>{let c=cats.find(x=>x.name===a.cn);if(!c)cats.push(c={name:a.cn,n:0,o:ord.indexOf(a.cat),age:a.age});c.n++});
+  list.forEach(a=>{let c=cats.find(x=>x.name===a.cn);if(!c)cats.push(c={name:a.cn,n:0,o:ord.indexOf(a.cat),age:a.age});c.n++;c.age=Math.min(c.age,a.age)});
   cats.sort((x,y)=>x.o-y.o||x.age-y.age);
   if(list.length&&!list.every(a=>a.age>0))warns.push("Alcuni atleti non hanno l’età: finiscono in una categoria solo con il nome della classe.");
   const one=cats.filter(c=>c.n<2).length;if(one)warns.push(one+" categorie hanno un solo atleta: le creo lo stesso, direttamente come finale.")}
@@ -592,13 +595,14 @@ function importBody(kind){const S=impS[kind],isCat=kind==="cat";
  const ta=el("textarea",{rows:"6",placeholder:"Incolla qui le righe copiate dal foglio\nNome  Cognome  Numero  Categoria  Età"},S.txt);ta.addEventListener("input",()=>{S.txt=ta.value;S.res=null});
  const f=el("input",{type:"file",accept:".csv,.tsv,.txt,text/csv,text/plain",style:"display:none"});f.addEventListener("change",async()=>{const file=f.files[0];if(!file)return;S.txt=await file.text();S.res=null;S.msg="";render()});
  const root=el("div",{},el("p",{class:"mut"},"Colonne: Nome, Cognome, Numero, Categoria, Età (prima riga con i titoli). Copia dal foglio e incolla, oppure scegli un file CSV."),ta,f,
-  el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>f.click()}},"Scegli file CSV"),el("button",{on:{click:()=>{S.res=parseAth(S.txt,kind);S.msg="";render()}}},"Controlla")));
+  el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>f.click()}},"Scegli file CSV"),el("button",{on:{click:()=>{S.res=parseAth(S.txt,kind,S.bands);S.msg="";render()}}},"Controlla")));
  const r=S.res;
  if(r){r.errs.forEach(e=>root.append(el("p",{class:"err"},e)));
   if(!r.errs.length){root.append(el("p",{},el("b",{},r.list.length+" atleti in "+r.cats.length+" categorie")),el("div",{class:"chips wrap"},r.cats.map(c=>el("span",{class:"chip"},c.name+" · "+c.n))));
    (r.warns||[]).forEach(w=>root.append(el("p",{class:"mut"},w)));
    const sz=el("input",{type:"number",inputmode:"numeric",value:S.size});sz.addEventListener("input",()=>{S.size=sz.value});
-   if(isCat)root.append(el("p",{class:"mut"},"Una categoria per ogni classe e ogni età, senza unire nulla (anche con un solo atleta)."));
+   if(isCat){const bi=el("input",{placeholder:"Fasce d’età, es. 6-7, 8-9, 10-11, 12-13, 14-15, 16-18",value:S.bands||""});bi.addEventListener("change",()=>{S.bands=bi.value;S.res=parseAth(S.txt,kind,S.bands);render()});
+    root.append(el("p",{class:"mut"},"Una categoria per ogni classe e fascia d’età (anche con un solo atleta). Scrivi le fasce per avere nomi come “12-13 Classe C”; senza fasce uso l’età di ognuno."),bi)}
    root.append(el("div",{class:"row"},el("span",{class:"mut"},isCat?"Atleti per batteria nel 1° turno":"Atleti per batteria"),sz));
    if(!isCat)root.append(el("button",{class:"full"+(S.merge?"":" sec"),on:{click:()=>{S.merge=!S.merge;render()}}},S.merge?"Unisci età vicine: attivo ✓":"Unisci età vicine: spento"),
     el("p",{class:"mut"},S.merge?(r.hasAge?"Ordino per età: le batterie possono contenere categorie vicine.":"Manca l’età di qualcuno: uso l’ordine delle categorie nel foglio."):"Ogni categoria ha le sue batterie."));
