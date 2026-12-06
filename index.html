@@ -165,14 +165,14 @@ async function savePdf(){
  if(!dl||!window.jspdf){msg="PDF non disponibile su questo dispositivo.";return render()}
  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let y=18;
  const line=(t,sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal");for(const l of doc.splitTextToSize(String(t),180)){if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=sz*0.45+2}};
- const cols=[15,32,55,85,115];
+ const cols=[15,27,50,68,86,104];
  const row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
  line(session.raceName||"Risultati gara",20,1);
  line("Data: "+new Date().toLocaleDateString("it-IT")+" - Giudici: "+votes.map(v=>v.name||"?").join(", "),10);y+=2;
- session.heats.forEach((h,hi)=>{y+=6;line(h.name,15,1);y+=1;row(["Pos","N°","Tecnica","Perf.","Totale"],1);
-  let pos=0,prev=null;ranking(hi).forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}row([x.c?pos:"-",x.n,x.c?x.t:"-",x.c?x.p:"-",x.c?x.sum:"-"])});
+ session.heats.forEach((h,hi)=>{y+=6;line(h.name,15,1);y+=1;row(["Pos","N°","Tecnica","Perf.","Totale","Atleta"],1);
+  let pos=0,prev=null;ranking(hi).forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}row([x.c?pos:"-",x.n,x.c?x.t:"-",x.c?x.p:"-",x.c?x.sum:"-",athName("camp",x.n)])});
   y+=3;line("Dettaglio giudici",11,1);
-  h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" T"+(x&&x.t||"-")+"/P"+(x&&x.p||"-")});line("N° "+n+": "+parts.join(" | "),9)})});
+  h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" T"+(x&&x.t||"-")+"/P"+(x&&x.p||"-")});line("N° "+n+(athName("camp",n)?" "+athName("camp",n):"")+": "+parts.join(" | "),9)})});
  try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download=("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
 
 /* ====== PANNELLO GIUDICI (stato in tempo reale) ====== */
@@ -311,7 +311,7 @@ function autoJoin(){if(jMode||isAdmin||screenMode||pubKind)return;let j=null;try
 /* ====== BACKUP ====== */
 const openD=new Set();
 function det(key,...kids){const d=el("details",{class:"card"},...kids);if(openD.has(key))d.open=true;d.addEventListener("toggle",()=>{if(d.open)openD.add(key);else openD.delete(key)});return d}
-function snapData(){return{v:1,t:new Date().toISOString(),ev,cats,cvotes:cvotes.filter(x=>x.cat!=="_j"),session,votes,cst,pubs}}
+function snapData(){return{v:1,t:new Date().toISOString(),ath:athDoc,ev,cats,cvotes:cvotes.filter(x=>x.cat!=="_j"),session,votes,cst,pubs}}
 function empty(d){return!d.ev&&!(d.cats&&d.cats.length)&&!d.session&&!d.cst}
 let bkT=null;
 function autoBackup(){if(!isAdmin)return;clearTimeout(bkT);bkT=setTimeout(()=>{const d=snapData();if(empty(d))return;
@@ -320,7 +320,7 @@ function autoBackup(){if(!isAdmin)return;clearTimeout(bkT);bkT=setTimeout(()=>{c
 function lastBackup(){try{return JSON.parse(localStorage.getItem("giuria_bk")||"[]")[0]||null}catch(e){return null}}
 function dlBackup(d){try{const u=URL.createObjectURL(new Blob([JSON.stringify(d||snapData())],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="backup-giuria-"+today().replace(/\//g,"-")+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
 async function restoreData(d){if(!d||d.v!==1)throw new Error("bad");const w=[];const add=(path,data)=>{if(data)w.push([path,data])};
- add("event/main",d.ev);(d.cats||[]).forEach(c=>{const{id,...r}=c;add("cat/"+id,r)});(d.cvotes||[]).forEach(c=>{const{id,...r}=c;add("catvotes/"+id,r)});
+ add("event/main",d.ev);if(d.ath){add("ath/cat",d.ath.cat);add("ath/camp",d.ath.camp)}(d.cats||[]).forEach(c=>{const{id,...r}=c;add("cat/"+id,r)});(d.cvotes||[]).forEach(c=>{const{id,...r}=c;add("catvotes/"+id,r)});
  add("session/main",d.session);(d.votes||[]).forEach(c=>{const{id,...r}=c;add("votes/"+id,r)});add("contest/main",d.cst);(d.pubs||[]).forEach(c=>{const{id,...r}=c;add("pub/"+id,r)});
  for(let i=0;i<w.length;i+=400){const b=db.batch();w.slice(i,i+400).forEach(([p,x])=>b.set(db.doc(p),x));await b.commit()}return w.length}
 let bkMsg="";
@@ -375,7 +375,9 @@ function statusBar(){const out=[];
  return out}
 async function keepAwake(){try{if("wakeLock" in navigator&&document.visibilityState==="visible")wl=await navigator.wakeLock.request("screen")}catch(e){}}
 function revealBtn(c){const on=(ev.reveal||[]).includes(c.id);
- return el("button",{class:"full"+(on?"":" sec"),on:{click:()=>{const r=ev.reveal||[];db.doc("event/main").update({reveal:on?r.filter(x=>x!==c.id):[...r,c.id]})}}},on?"Classifica sullo schermo ✓ (tocca per nascondere)":"Mostra classifica sullo schermo")}
+ return el("button",{class:"full"+(on?"":" sec"),on:{click:()=>{const r=ev.reveal||[],fr=c.rounds[c.rounds.length-1],rn={...(ev.rn||{})};
+  if(!on&&fr.result)rn[c.id]=Object.fromEntries(fr.result.map(x=>[String(x.n),athName("cat",x.n)]).filter(x=>x[1]));
+  db.doc("event/main").update({reveal:on?r.filter(x=>x!==c.id):[...r,c.id],rn})}}},on?"Classifica sullo schermo ✓ (tocca per nascondere)":"Mostra classifica sullo schermo")}
 async function moveCat(c,d){const l=cats.filter(x=>!x.done),i=l.findIndex(x=>x.id===c.id),o=l[i+d];if(!o)return;
  try{const b=db.batch();b.update(db.doc("cat/"+c.id),{order:o.order});b.update(db.doc("cat/"+o.id),{order:c.order});await b.commit()}catch(e){pmsg="Errore nello spostamento.";render()}}
 async function undoRound(c){
@@ -412,7 +414,7 @@ function screenView(){
  cats.forEach(k=>{const parts=[];k.rounds.forEach(r=>{if(r.closed&&r.type==="cross")parts.push(el("p",{},el("b",{},r.label+": "),"passano "+r.qualified.join(", ")))});
   const fr=k.rounds[k.rounds.length-1];
   if(k.done&&fr.type==="final"&&!(ev.reveal||[]).includes(k.id))parts.push(el("p",{class:"mut"},"Categoria conclusa"));
-  else if(k.done&&fr.type==="final"){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°")));fr.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n))));parts.push(tb)}
+  else if(k.done&&fr.type==="final"){const rn=(ev.rn||{})[k.id]||{},hn=Object.keys(rn).length>0;const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°"),hn?el("th",{},"Atleta"):null));fr.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n),hn?el("td",{class:"big"},rn[String(x.n)]||""):null)));parts.push(tb)}
   if(parts.length)root.append(el("div",{class:"card"},el("h2",{},k.name),...parts))});
  return root}
 function loginView(){
@@ -432,6 +434,7 @@ function editorView(){
  root.append(el("div",{class:"card"},el("b",{},"Generazione rapida"),el("p",{class:"mut"},"Es. dal 1 al 40, 8 per batteria: crea tutto in un tocco."),el("div",{class:"trio"},a,b,k),
   el("button",{class:"full",on:{click:()=>{const s=+a.value,e=+b.value,n=+k.value;if(!(a.value&&b.value&&e>=s&&n>0)){msg="Controlla Da, A e Per batt.";return render()}
    const nums=[];for(let i=s;i<=e&&nums.length<300;i++)nums.push(String(i));draft.heats=[];for(let i=0;i<nums.length;i+=n)draft.heats.push({numbers:nums.slice(i,i+n)});msg="";render()}}},"Genera batterie")));
+ root.append(det("impcamp",el("summary",{},"Importa atleti da foglio"),importBody("camp")));
  draft.heats.forEach((h,i)=>{
   const inp=el("input",{placeholder:"Aggiungi numero",inputmode:"numeric","data-h":String(i)});
   const add=()=>{const n=parseNums(inp.value);if(!n.length)return;h.numbers=[...new Set([...h.numbers,...n])];focusH=i;render()};
@@ -464,8 +467,8 @@ function adminView(){
  if(armedKey.startsWith("heat"))root.append(el("div",{class:"warn"},"Mancano "+campPending()+" giudici su questa batteria. Tocca di nuovo la batteria per cambiare comunque."));
  root.append(el("h2",{},"Classifica"),chips(viewHeat,i=>{viewHeat=i;render()}));
  const r=ranking(viewHeat);let pos=0,prev=null;
- const tb=el("table",{},el("tr",{},el("th",{},"#"),el("th",{},"N°"),el("th",{},"Tecnica"),el("th",{},"Perf."),el("th",{},"Tot.")));
- r.forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}tb.append(el("tr",{},el("td",{class:"pos"},x.c?String(pos):"–"),el("td",{class:"big"},x.n),el("td",{},x.c?String(x.t):"–"),el("td",{},x.c?String(x.p):"–"),el("td",{class:"big"},x.c?String(x.sum):"–")))});
+ const tb=el("table",{},el("tr",{},el("th",{},"#"),el("th",{},"N°"),el("th",{},"Tecnica"),el("th",{},"Perf."),el("th",{},"Tot."),el("th",{},"Atleta")));
+ r.forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}tb.append(el("tr",{},el("td",{class:"pos"},x.c?String(pos):"–"),el("td",{class:"big"},x.n),el("td",{},x.c?String(x.t):"–"),el("td",{},x.c?String(x.p):"–"),el("td",{class:"big"},x.c?String(x.sum):"–"),el("td",{},athName("camp",x.n))))});
  root.append(el("div",{class:"card",style:"overflow-x:auto"},tb));
  root.append(det("dh"+viewHeat,el("summary",{},"Dettaglio voti dei giudici ("+session.heats[viewHeat].name+")"),campMatrix(viewHeat)));
  const done=votes.map(v=>(v.name||"?")+": "+session.heats[viewHeat].numbers.filter(n=>{const x=(v.scores||{})[viewHeat+"-"+n];return x&&x.t&&x.p}).length+"/"+session.heats[viewHeat].numbers.length);
@@ -537,6 +540,66 @@ function modeBar(){return el("div",{class:"chips"},[["camp","Gara Camp"],["cat",
 
 function newForm(){return{name:"",nums:[],da:"",a:"",one:"",size:"12",show:false,open:false,editId:null}}
 function ranges(a){const n=a.map(Number).filter(x=>!isNaN(x)).sort((x,y)=>x-y),out=[];let i=0;while(i<n.length){let j=i;while(j+1<n.length&&n[j+1]===n[j]+1)j++;out.push(j>i?n[i]+"-"+n[j]:String(n[i]));i=j+1}return out.concat(a.filter(x=>isNaN(Number(x)))).join(", ")}
+
+/* ====== IMPORT ATLETI DA FOGLIO ====== */
+const athDoc={cat:null,camp:null},athMap={cat:new Map(),camp:new Map()};
+function setAth(k,d){athDoc[k]=d;athMap[k]=new Map(((d&&d.list)||[]).map(a=>[String(a.n),((a.first||"")+" "+(a.last||"")).trim()]))}
+const athName=(k,n)=>athMap[k].get(String(n))||"";
+const impS={cat:{txt:"",size:"12",merge:false,res:null,msg:""},camp:{txt:"",size:"10",merge:false,res:null,msg:""}};
+function parseAth(txt){
+ const lines=txt.replace(/\r/g,"").split("\n").filter(l=>l.trim());if(!lines.length)return{errs:["Incolla prima le righe del foglio."]};
+ const l0=lines[0],c1=(l0.match(/;/g)||[]).length,c2=(l0.match(/,/g)||[]).length,d=l0.includes("\t")?"\t":(c1>=c2&&c1>0?";":",");
+ const split=l=>{const out=[];let cur="",q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){out.push(cur);cur=""}else cur+=ch}out.push(cur);return out.map(x=>x.trim())};
+ let rows=lines.map(split),hdr=null;const low=rows[0].map(x=>x.toLowerCase());
+ if(low.some(x=>/^(nome|cognome|numero|n°|n\.?|pettorale|categoria|età|eta|anni)$/.test(x))){hdr=low;rows=rows.slice(1)}
+ const ix=(re,def)=>hdr?hdr.findIndex(x=>re.test(x)):def;
+ const iF=ix(/^nome$/,0),iL=ix(/^cognome$/,1),iN=ix(/^(numero|n°|n\.?|pettorale)$/,2),iC=ix(/^categoria$/,3),iA=ix(/^(età|eta|anni)$/,4);
+ const errs=[],warns=[];if(iN<0)errs.push("Manca la colonna “Numero”.");if(iC<0)warns.push("Manca la colonna “Categoria”: metto tutti in “Senza categoria”.");
+ if(errs.length)return{errs};
+ const list=[],seen=new Map(),dup=new Set();
+ rows.forEach((r,k)=>{const num=(r[iN]||"").replace(/\s+/g,"");if(!r.some(x=>x))return;
+  if(!num){errs.push("Riga "+(k+(hdr?2:1))+": manca il numero.");return}
+  let age=iA>=0?parseInt(r[iA]):NaN;if(age>1900)age=new Date().getFullYear()-age;
+  const a={n:num,first:iF>=0?r[iF]||"":"",last:iL>=0?r[iL]||"":"",cat:(iC>=0&&r[iC])||"Senza categoria",age:isNaN(age)?0:age};
+  if(seen.has(num))dup.add(num);seen.set(num,1);list.push(a)});
+ if(dup.size)errs.push("Numeri ripetuti: "+[...dup].slice(0,12).join(", ")+(dup.size>12?"…":"")+". Ogni atleta deve avere un numero diverso.");
+ if(!list.length&&!errs.length)errs.push("Non ho trovato atleti.");
+ const cats=[];list.forEach(a=>{let c=cats.find(x=>x.name===a.cat);if(!c)cats.push(c={name:a.cat,n:0});c.n++});
+ cats.filter(c=>c.n<2).forEach(c=>warns.push("“"+c.name+"” ha un solo atleta: nella gara a categorie verrà saltata."));
+ return{list,cats,errs,warns,hasAge:list.length>0&&list.every(a=>a.age>0)}}
+function chunk(arr,size){const k=Math.max(1,Math.ceil(arr.length/size)),b=Math.floor(arr.length/k),x=arr.length%k,out=[];let i=0;for(let j=0;j<k;j++){const n=b+(j<x?1:0);out.push(arr.slice(i,i+n));i+=n}return out}
+function campHeats(list,size,merge){const order=[];list.forEach(a=>{if(!order.includes(a.cat))order.push(a.cat)});const hasAge=list.every(a=>a.age>0),heats=[];
+ if(!merge)order.forEach(c=>{const ch=chunk(list.filter(a=>a.cat===c),size);ch.forEach((x,j)=>heats.push({name:c+(ch.length>1?" · "+(j+1):""),numbers:x.map(a=>a.n).sort(nsort)}))});
+ else{const seq=list.map((a,i)=>({...a,i})).sort((x,y)=>(hasAge?x.age-y.age:0)||order.indexOf(x.cat)-order.indexOf(y.cat)||x.i-y.i);
+  chunk(seq,size).forEach((x,j)=>{const cs=[...new Set(x.map(a=>a.cat))];let lab="";if(hasAge){const m=Math.min(...x.map(a=>a.age)),M=Math.max(...x.map(a=>a.age));lab=(m===M?m+" anni":m+"–"+M+" anni")+" · "}
+   heats.push({name:"Batteria "+(j+1)+" · "+lab+(cs.length>2?cs[0]+" → "+cs[cs.length-1]:cs.join(" + ")),numbers:x.map(a=>a.n).sort(nsort)})})}
+ return heats}
+async function importCats(res,size){const sz=Math.max(2,Math.min(30,parseInt(size)||12)),base=Date.now(),made=[],skip=[],ids=[];const b=db.batch();let k=0;
+ res.cats.forEach(c=>{const nums=res.list.filter(a=>a.cat===c.name).map(a=>a.n).sort(nsort);
+  if(cats.some(x=>x.name===c.name)){skip.push(c.name+" (esiste già)");return}if(nums.length<2){skip.push(c.name+" (1 solo atleta)");return}
+  const id="c"+base.toString(36)+(k++);ids.push(id);b.set(db.doc("cat/"+id),{name:c.name,numbers:nums,perHeat:sz,rounds:[mkRound(nums,firstQuota(nums.length),sz,0)],cur:0,done:false,order:base+k});made.push(c.name)});
+ if(ids.length){await b.commit();if(ev&&!ev.active)await db.doc("event/main").update({active:ids[0]})}return{made,skip}}
+function mergeList(kind,list){const m=new Map(((athDoc[kind]&&athDoc[kind].list)||[]).map(a=>[String(a.n),a]));list.forEach(a=>m.set(String(a.n),{n:a.n,first:a.first,last:a.last,cat:a.cat,age:a.age}));return[...m.values()]}
+function importBody(kind){const S=impS[kind],isCat=kind==="cat";
+ const ta=el("textarea",{rows:"6",placeholder:"Incolla qui le righe copiate dal foglio\nNome  Cognome  Numero  Categoria  Età"},S.txt);ta.addEventListener("input",()=>{S.txt=ta.value;S.res=null});
+ const f=el("input",{type:"file",accept:".csv,.tsv,.txt,text/csv,text/plain",style:"display:none"});f.addEventListener("change",async()=>{const file=f.files[0];if(!file)return;S.txt=await file.text();S.res=null;S.msg="";render()});
+ const root=el("div",{},el("p",{class:"mut"},"Colonne: Nome, Cognome, Numero, Categoria, Età (prima riga con i titoli). Copia dal foglio e incolla, oppure scegli un file CSV."),ta,f,
+  el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>f.click()}},"Scegli file CSV"),el("button",{on:{click:()=>{S.res=parseAth(S.txt);S.msg="";render()}}},"Controlla")));
+ const r=S.res;
+ if(r){r.errs.forEach(e=>root.append(el("p",{class:"err"},e)));
+  if(!r.errs.length){root.append(el("p",{},el("b",{},r.list.length+" atleti in "+r.cats.length+" categorie")),el("div",{class:"chips wrap"},r.cats.map(c=>el("span",{class:"chip"},c.name+" · "+c.n))));
+   (r.warns||[]).forEach(w=>root.append(el("p",{class:"mut"},w)));
+   const sz=el("input",{type:"number",inputmode:"numeric",value:S.size});sz.addEventListener("input",()=>{S.size=sz.value});
+   root.append(el("div",{class:"row"},el("span",{class:"mut"},isCat?"Atleti per batteria nel 1° turno":"Atleti per batteria"),sz));
+   if(!isCat)root.append(el("button",{class:"full"+(S.merge?"":" sec"),on:{click:()=>{S.merge=!S.merge;render()}}},S.merge?"Unisci età vicine: attivo ✓":"Unisci età vicine: spento"),
+    el("p",{class:"mut"},S.merge?(r.hasAge?"Ordino per età: le batterie possono contenere categorie vicine.":"Manca l’età di qualcuno: uso l’ordine delle categorie nel foglio."):"Ogni categoria ha le sue batterie."));
+   root.append(el("button",{class:"full",on:{click:async()=>{
+    try{if(isCat){const x=await importCats(r,S.size);let m=x.made.length?"Create "+x.made.length+" categorie."+(x.skip.length?" ":""):"Nessuna categoria creata. ";if(x.skip.length)m+="Saltate: "+x.skip.join(", ")+".";
+      try{await db.doc("ath/cat").set({list:mergeList("cat",r.list),t:Date.now()})}catch(e){m+=" I nomi non sono stati salvati: pubblica le nuove regole di Firestore."}S.msg=m}
+     else{draft.heats=campHeats(r.list,Math.max(2,Math.min(40,parseInt(S.size)||10)),S.merge);let m="Create "+draft.heats.length+" batterie: controllale e tocca “Salva gara”.";
+      try{await db.doc("ath/camp").set({list:r.list.map(a=>({n:a.n,first:a.first,last:a.last,cat:a.cat,age:a.age})),t:Date.now()})}catch(e){m+=" I nomi non sono stati salvati: pubblica le nuove regole di Firestore."}S.msg=m}
+     S.txt="";S.res=null}catch(e){S.msg="Errore nella creazione."}render()}}},isCat?"Crea le categorie":"Crea le batterie"))}}
+ if(S.msg)root.append(el("p",{class:"mut"},S.msg));return root}
 function catForm(){
  const f=cform,edit=!!f.editId,add=arr=>{f.nums=[...new Set([...f.nums,...arr])].sort(nsort)};
  const nm=el("input",{placeholder:"Nome categoria (es. Under 16 Latino)",value:f.name,maxlength:"60"});nm.addEventListener("input",()=>{f.name=nm.value});
@@ -618,7 +681,7 @@ function closeComp(){
   if(cats.length&&!catPdf(cats)){msg="PDF non scaricato: non ho cancellato nulla.";return render()}
   dlBackup();
   try{const [a,v]=await Promise.all([db.collection("cat").get(),db.collection("catvotes").get()]);
-   await Promise.all([...a.docs,...v.docs].map(d=>d.ref.delete()));await db.doc("event/main").delete();
+   await Promise.all([...a.docs,...v.docs].map(d=>d.ref.delete()));await db.doc("event/main").delete();db.doc("ath/cat").delete().catch(()=>{});
    selCat=null;cform=newForm();evEdit=false;evDraft=null;closing="";pmsg="";msg=""}catch(e){msg="Errore nella chiusura. Riprova."}render()});
  return el("div",{class:"card"},el("p",{class:"mut"},"Chiudendo la competizione si cancellano categorie e risultati (il PDF si scarica prima). Poi puoi crearne una nuova."),b,msg?el("p",{class:"err"},msg):null)}
 function catAdmin(){
@@ -639,6 +702,7 @@ function catAdmin(){
   el("div",{class:"card"},el("div",{class:"mut"},"Codice giudici"),el("div",{class:"code"},ev.code),el("button",{class:"full sec",on:{click:()=>{evEdit=true;msg="";render()}}},"Modifica evento")));
  root.append(livePanel());
  root.append((cform.open||!cats.length)?catForm():el("button",{class:"full",on:{click:()=>{cform.open=true;msg="";render()}}},"+ Nuova categoria"));
+ root.append(det("impcat",el("summary",{},"Importa atleti da foglio"),importBody("cat")));
  root.append(el("h2",{},"Categorie"));
  if(!cats.length)root.append(el("p",{class:"mut"},"Nessuna categoria ancora."));
  cats.forEach(c=>{const r=c.rounds[c.cur],on=ev.active===c.id;
@@ -665,8 +729,8 @@ function catDetail(){
  const root=el("div",{},el("button",{class:"sec sm",on:{click:()=>{selCat=null;msg="";render()}}},"← Categorie"),el("h1",{},c.name));
  c.rounds.forEach(r=>{if(r.closed&&r.type==="cross")root.append(el("div",{class:"card"},el("b",{},r.label),el("p",{class:"mut"},"Passano "+r.qualified.length+": "+r.qualified.join(", "))))});
  const last=c.rounds[c.rounds.length-1];
- if(c.done){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°"),el("th",{},"Somma")));
-  last.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n),el("td",{},String(x.sum)))));
+ if(c.done){const tb=el("table",{},el("tr",{},el("th",{},"Pos"),el("th",{},"N°"),el("th",{},"Atleta"),el("th",{},"Somma")));
+  last.result.forEach(x=>tb.append(el("tr",{},el("td",{class:"pos"},String(x.pos)),el("td",{class:"big"},x.n),el("td",{},athName("cat",x.n)),el("td",{},String(x.sum)))));
   root.append(el("h2",{},"Classifica finale"),el("div",{class:"card"},tb),el("p",{class:"mut"},"Sullo schermo la classifica resta nascosta finché non la mostri tu."),revealBtn(c))}
  else{const r=c.rounds[c.cur],rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur),fin=r.type==="final",tot=fin?r.heats[0].nums.length:r.quota;
   const cnt=v=>fin?Object.keys(v.places||{}).length:(v.marks||[]).length;
@@ -728,14 +792,14 @@ function catPdf(list){
  if(!window.jspdf){msg="PDF non disponibile.";return render()}
  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let y=18;
  const line=(t,sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal");for(const l of doc.splitTextToSize(String(t),180)){if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=sz*0.45+2}};
- const cols=[15,40,65],row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
+ const cols=[15,32,52,75],row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
  line((ev&&ev.name)||"Risultati gara",20,1);line("Data: "+today(),10);
  list.forEach(c=>{y+=6;line(c.name,16,1);
   c.rounds.forEach(r=>{if(r.type==="cross"&&r.closed){line(r.label,11,1);line("Passano ("+r.qualified.length+"): "+r.qualified.join(", "),10)}});
   const fi=c.rounds.length-1,fr=c.rounds[fi];
-  if(c.done&&fr.type==="final"){y+=2;line("Finale",12,1);row(["Pos","N°","Somma"],1);fr.result.forEach(x=>row([x.pos,x.n,x.sum]));
+  if(c.done&&fr.type==="final"){y+=2;line("Finale",12,1);row(["Pos","N°","Somma","Atleta"],1);fr.result.forEach(x=>row([x.pos,x.n,x.sum,athName("cat",x.n)]));
    const fv=cvotes.filter(v=>v.cat===c.id&&v.r===fi);y+=2;line("Dettaglio giudici",11,1);
-   fr.result.forEach(x=>line("N° "+x.n+": "+fv.map(v=>(v.name||"?")+" P"+((v.places||{})[x.n]||"-")).join(" | "),9))}
+   fr.result.forEach(x=>line("N° "+x.n+(athName("cat",x.n)?" "+athName("cat",x.n):"")+": "+fv.map(v=>(v.name||"?")+" P"+((v.places||{})[x.n]||"-")).join(" | "),9))}
   else line("Categoria non ancora conclusa.",10)});
  try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="risultati-"+(slug((ev&&ev.name)||"")||"gara")+(list.length===1?"-"+(slug(list[0].name)||"categoria"):"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){msg="Download non riuscito.";render();return false}}
 
@@ -749,6 +813,7 @@ function startApp(admin){
  db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render();campAuto()},onErr);
  evL();
  if(isAdmin){
+  ["cat","camp"].forEach(k=>db.doc("ath/"+k).onSnapshot(sn=>{setAth(k,sn.exists?sn.data():null);render()},()=>{}));
   db.doc("contest/main").onSnapshot(sn=>{cst=sn.exists?sn.data():null;if(!pform)render();pubSync()},onErr);
   db.collection("pub").onSnapshot(sn=>{pubs=sn.docs.map(d=>({id:d.id,...d.data()}));pubSync();if(adminMode==="pub"&&!pform)render()},onErr);
   db.collection("votes").onSnapshot(s=>{votes=s.docs.map(d=>({id:d.id,...d.data()}));render();campAuto()},onErr);
