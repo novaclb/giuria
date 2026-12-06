@@ -160,19 +160,21 @@ function el(t,p,...k){const e=document.createElement(t);for(const[a,v]of Object.
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function parseNums(s){const out=[];for(const part of s.split(/[,\s;]+/)){if(!part)continue;const m=part.match(/^(\d+)-(\d+)$/);if(m){for(let i=+m[1];i<=+m[2]&&out.length<600;i++)out.push(String(i))}else out.push(part.slice(0,6))}return [...new Set(out)]}
-function ranking(h){const nums=(session&&session.heats[h])?session.heats[h].numbers:[];return nums.map(n=>{let t=0,p=0,c=0;votes.forEach(v=>{const x=v.scores&&v.scores[h+"-"+n];if(x&&x.t&&x.p){t+=x.t;p+=x.p;c++}});return{n,t,p,c,sum:t+p}}).sort((a,b)=>b.sum-a.sum)}
+const DCRIT=[{k:"t",n:"Tecnica e qualità"},{k:"p",n:"Performance"}];
+const crit=()=>(session&&session.crit&&session.crit.length?session.crit:DCRIT),okS=x=>!!x&&crit().every(c=>x[c.k]),anyS=x=>!!x&&crit().some(c=>x[c.k]),shT=n=>n.length>8?n.slice(0,7)+".":n;
+function ranking(h){const nums=(session&&session.heats[h])?session.heats[h].numbers:[];return nums.map(n=>{const s={};crit().forEach(c=>{s[c.k]=0});let c0=0;votes.forEach(v=>{const x=v.scores&&v.scores[h+"-"+n];if(okS(x)){crit().forEach(c=>{s[c.k]+=x[c.k]});c0++}});return{n,s,c:c0,sum:crit().reduce((a,c)=>a+s[c.k],0)}}).sort((a,b)=>b.sum-a.sum)}
 async function savePdf(){
  if(!dl||!window.jspdf){msg="PDF non disponibile su questo dispositivo.";return render()}
  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let y=18;
  const line=(t,sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal");for(const l of doc.splitTextToSize(String(t),180)){if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=sz*0.45+2}};
- const cols=[15,27,50,68,86,104];
- const row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
+ const K=crit().length,stp=Math.min(20,Math.floor(112/(K+1))),cols=[15,26];for(let i=0;i<=K;i++)cols.push(40+i*stp);cols.push(40+(K+1)*stp);
+ const row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(K>3?9:11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
  line(session.raceName||"Risultati gara",20,1);
  line("Data: "+new Date().toLocaleDateString("it-IT")+" - Giudici: "+votes.map(v=>v.name||"?").join(", "),10);y+=2;
- session.heats.forEach((h,hi)=>{y+=6;line(h.name,15,1);y+=1;row(["Pos","N°","Tecnica","Perf.","Totale","Atleta"],1);
-  let pos=0,prev=null;ranking(hi).forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}row([x.c?pos:"-",x.n,x.c?x.t:"-",x.c?x.p:"-",x.c?x.sum:"-",athName("camp",x.n)])});
+ session.heats.forEach((h,hi)=>{y+=6;line(h.name,15,1);y+=1;row(["Pos","N°",...crit().map(c=>shT(c.n)),"Totale","Atleta"],1);
+  let pos=0,prev=null;ranking(hi).forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}row([x.c?pos:"-",x.n,...crit().map(c=>x.c?x.s[c.k]:"-"),x.c?x.sum:"-",athName("camp",x.n)])});
   y+=3;line("Dettaglio giudici",11,1);
-  h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" T"+(x&&x.t||"-")+"/P"+(x&&x.p||"-")});line("N° "+n+(athName("camp",n)?" "+athName("camp",n):"")+": "+parts.join(" | "),9)})});
+  h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" "+crit().map(c=>c.n.slice(0,3)+(x&&x[c.k]||"-")).join("/")});line("N° "+n+(athName("camp",n)?" "+athName("camp",n):"")+": "+parts.join(" | "),9)})});
  try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download=("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
 
 /* ====== PANNELLO GIUDICI (stato in tempo reale) ====== */
@@ -187,7 +189,7 @@ function roster(kind){const m=new Map();
 function catSt(c,u){const r=c.rounds[c.cur],fin=r.type==="final",tot=fin?r.heats[0].nums.length:r.quota,v=cvotes.find(x=>x.cat===c.id&&x.r===c.cur&&x.uid===u.uid);
  if(!v)return{s:0,k:0,tot};const k=fin?Object.keys(v.places||{}).length:(v.marks||[]).length;return{s:v.done?2:(k>0?1:0),k,tot}}
 function campSt(u){const h=Math.min(session.active,session.heats.length-1),nums=session.heats[h].numbers,v=votes.find(x=>x.id===u.uid),sc=(v&&v.scores)||{};let full=0,any=0;
- nums.forEach(n=>{const x=sc[h+"-"+n]||{};if(x.t&&x.p)full++;if(x.t||x.p)any++});const fin=!!v&&(v.fin||[]).includes((session.sid||"0")+"-"+h);return{s:fin?2:any?1:0,k:full,tot:nums.length}}
+ nums.forEach(n=>{const x=sc[h+"-"+n]||{};if(okS(x))full++;if(anyS(x))any++});const fin=!!v&&(v.fin||[]).includes((session.sid||"0")+"-"+h);return{s:fin?2:any?1:0,k:full,tot:nums.length}}
 const jOn=u=>Date.now()-u.t<100000;
 function campPending(){if(!session)return 0;return roster("camp").filter(u=>jOn(u)&&campSt(u).s<2).length}
 async function forceDone(c,u){const v=cvotes.find(x=>x.cat===c.id&&x.r===c.cur&&x.uid===u.uid)||{};
@@ -426,7 +428,7 @@ function loginView(){
 function chips(cur,fn){return el("div",{class:"chips"},session.heats.map((h,i)=>el("button",{class:"chip"+(i===cur?" on":""),on:{click:()=>fn(i)}},h.name)))}
 
 let draft=null,focusH=null;
-function newDraft(){return{judges:session&&session.judges?String(session.judges):"",code:session?session.code:String(1000+Math.floor(Math.random()*9000)),raceName:session?(session.raceName||""):"",heats:session?session.heats.map(h=>({name:/^Batteria \d+$/.test(h.name)?"":h.name,numbers:[...h.numbers]})):[{numbers:[]}]}}
+function newDraft(){return{crit:(session&&session.crit&&session.crit.length?session.crit:DCRIT).map(c=>({...c})),judges:session&&session.judges?String(session.judges):"",code:session?session.code:String(1000+Math.floor(Math.random()*9000)),raceName:session?(session.raceName||""):"",heats:session?session.heats.map(h=>({name:/^Batteria \d+$/.test(h.name)?"":h.name,numbers:[...h.numbers]})):[{numbers:[]}]}}
 function startEdit(){draft=newDraft();msg="";render()}
 function editorView(){
  const root=el("div",{},el("h1",{},session?"Modifica gara":"Nuova gara"));const rn=el("input",{placeholder:"Es. Camp Stage Latino",value:draft.raceName||"",maxlength:"80"});rn.addEventListener("input",()=>{draft.raceName=rn.value});root.append(el("div",{class:"card"},el("b",{},"Nome della gara"),el("p",{class:"mut"},"La data si inserisce da sola."),rn));
@@ -445,12 +447,19 @@ function editorView(){
  root.append(el("button",{class:"full sec",on:{click:()=>{draft.heats.push({numbers:[]});focusH=draft.heats.length-1;render()}}},"+ Batteria"));
  const code=el("input",{value:draft.code,placeholder:"Codice giudici",inputmode:"numeric",maxlength:"8"});code.addEventListener("input",()=>{draft.code=code.value});
  const jn=el("input",{type:"number",inputmode:"numeric",placeholder:"Es. 5",value:draft.judges||""});jn.addEventListener("input",()=>{draft.judges=jn.value});
+ if(!draft.crit||!draft.crit.length)draft.crit=DCRIT.map(c=>({...c}));
+ root.append(el("div",{class:"card"},el("b",{},"Parametri da valutare"),el("p",{class:"mut"},"Ogni giudice dà un voto da 5 a 10 per ciascun parametro (es. Tecnica, Performance, Postura)."),
+  ...draft.crit.map((c,i)=>{const inp=el("input",{value:c.n,maxlength:"30",placeholder:"Nome del parametro"});inp.addEventListener("input",()=>{c.n=inp.value});
+   return el("div",{class:"row"},inp,draft.crit.length>1?el("button",{class:"sec sm",on:{click:()=>{draft.crit.splice(i,1);render()}}},"Elimina"):null)}),
+  draft.crit.length<6?el("button",{class:"full sec",on:{click:()=>{draft.crit.push({k:"k"+Date.now().toString(36),n:""});render()}}},"+ Aggiungi parametro"):null,
+  session&&votes.length?el("p",{class:"mut"},"Attenzione: se aggiungi un parametro a gara iniziata, i voti già dati senza quel parametro risultano incompleti e i giudici devono completarli."):null));
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice per i giudici"),code),el("div",{class:"card"},el("b",{},"Quanti giudici votano?"),el("p",{class:"mut"},"La batteria successiva parte da sola quando tutti hanno premuto Prosegui. Lascia vuoto per cambiare batteria a mano."),jn));
  if(msg)root.append(el("p",{class:"err"},msg));
  if(draft.heats.some(h=>h.numbers.length))root.append(progBtns("camp"));
  root.append(el("button",{class:"full",on:{click:async()=>{const heats=draft.heats.filter(h=>h.numbers.length).map((h,i)=>({name:(h.name||"").trim()||"Batteria "+(i+1),numbers:h.numbers}));
   if(!heats.length||!draft.code.trim()){msg="Aggiungi almeno un numero e il codice.";return render()}
-  try{await db.doc("session/main").set({heats,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),judges:Math.max(0,Math.min(15,parseInt(draft.judges)||0)),sid:session&&session.sid||Date.now(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
+  try{const cl=(draft.crit||[]).map(c=>({k:c.k,n:(c.n||"").trim()})).filter(c=>c.n),crit=cl.length?cl:DCRIT;
+  await db.doc("session/main").set({heats,crit,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),judges:Math.max(0,Math.min(15,parseInt(draft.judges)||0)),sid:session&&session.sid||Date.now(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
  if(session)root.append(el("button",{class:"full sec",on:{click:()=>{draft=null;msg="";render()}}},"Annulla"));
  return root}
 function adminView(){
@@ -469,11 +478,11 @@ function adminView(){
  if(armedKey.startsWith("heat"))root.append(el("div",{class:"warn"},"Mancano "+campPending()+" giudici su questa batteria. Tocca di nuovo la batteria per cambiare comunque."));
  root.append(el("h2",{},"Classifica"),chips(viewHeat,i=>{viewHeat=i;render()}));
  const r=ranking(viewHeat);let pos=0,prev=null;
- const tb=el("table",{},el("tr",{},el("th",{},"#"),el("th",{},"N°"),el("th",{},"Tecnica"),el("th",{},"Perf."),el("th",{},"Tot."),el("th",{},"Atleta")));
- r.forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}tb.append(el("tr",{},el("td",{class:"pos"},x.c?String(pos):"–"),el("td",{class:"big"},x.n),el("td",{},x.c?String(x.t):"–"),el("td",{},x.c?String(x.p):"–"),el("td",{class:"big"},x.c?String(x.sum):"–"),el("td",{},athName("camp",x.n))))});
+ const tb=el("table",{},el("tr",{},el("th",{},"#"),el("th",{},"N°"),...crit().map(c=>el("th",{},shT(c.n))),el("th",{},"Tot."),el("th",{},"Atleta")));
+ r.forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}tb.append(el("tr",{},el("td",{class:"pos"},x.c?String(pos):"–"),el("td",{class:"big"},x.n),...crit().map(c=>el("td",{},x.c?String(x.s[c.k]):"–")),el("td",{class:"big"},x.c?String(x.sum):"–"),el("td",{},athName("camp",x.n))))});
  root.append(el("div",{class:"card",style:"overflow-x:auto"},tb));
  root.append(det("dh"+viewHeat,el("summary",{},"Dettaglio voti dei giudici ("+session.heats[viewHeat].name+")"),campMatrix(viewHeat)));
- const done=votes.map(v=>(v.name||"?")+": "+session.heats[viewHeat].numbers.filter(n=>{const x=(v.scores||{})[viewHeat+"-"+n];return x&&x.t&&x.p}).length+"/"+session.heats[viewHeat].numbers.length);
+ const done=votes.map(v=>(v.name||"?")+": "+session.heats[viewHeat].numbers.filter(n=>{const x=(v.scores||{})[viewHeat+"-"+n];return okS(x)}).length+"/"+session.heats[viewHeat].numbers.length);
  root.append(el("p",{class:"mut"},done.length?"Completati — "+done.join(" · "):"Nessun giudice collegato."));
  const rst=el("button",{class:"full sec"},"Azzera tutti i voti");
  arm(rst,"rst","Tocca ancora per confermare",async()=>{try{const s=await db.collection("votes").get();await Promise.all(s.docs.map(d=>db.doc("votes/"+d.id).delete()))}catch(e){}});
@@ -495,7 +504,7 @@ function judgeView(){
  const h=Math.min(session.active,session.heats.length-1),heat=session.heats[h];
  root.append(el("p",{class:"mut"},(session.raceName?session.raceName+" · ":"")+new Date().toLocaleDateString("it-IT")),el("h1",{},heat.name),el("p",{class:"mut"},judge.name+(session.open?"":" · voti chiusi")));
  const fkey=(session.sid||"0")+"-"+h,isFin=(judge.fin||[]).includes(fkey),isLast=h>=session.heats.length-1;
- const complete=heat.numbers.every(n=>{const x=judge.scores[h+"-"+n]||{};return x.t&&x.p});
+ const complete=heat.numbers.every(n=>{const x=judge.scores[h+"-"+n]||{};return okS(x)});
  const sv=()=>track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores,fin:judge.fin||[]}));
  if(isFin){
   const pr=session.prog&&session.prog.h===h?session.prog.n:0,of=session.judges||0;
@@ -507,7 +516,7 @@ function judgeView(){
  heat.numbers.forEach(n=>{const k=h+"-"+n,x=judge.scores[k]||{};
   const set=async(f,v)=>{if(!session.open){msg="Voti chiusi.";return render()}
    judge.scores[k]={...x,[f]:v};msg="";render();sv()};
-  root.append(el("div",{class:"card"+(x.t&&x.p?" done":"")},el("div",{class:"num"},n),scoreRow("Tecnica e qualità",x.t,v=>set("t",v)),scoreRow("Performance",x.p,v=>set("p",v))))});
+  root.append(el("div",{class:"card"+(okS(x)?" done":"")},el("div",{class:"num"},n),...crit().map(c=>scoreRow(c.n,x[c.k],v=>set(c.k,v)))))});
  if(complete&&session.open)root.append(el("button",{class:"full",on:{click:()=>{judge.fin=[...(judge.fin||[]).filter(x=>x!==fkey),fkey];msg="";sv();render()}}},isLast?"Concludi":"Prosegui"));
  if(msg)root.append(el("p",{class:"err"},msg));
  return root}
@@ -739,8 +748,8 @@ function voteMatrix(c,ri){const r=c.rounds[ri],fin=r.type==="final",vs=cvotes.fi
  return el("div",{style:"overflow-x:auto"},tb)}
 function campMatrix(h){const vs=votes.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||""));if(!vs.length)return el("p",{class:"mut"},"Nessun voto.");
  const tb=el("table",{},el("tr",{},el("th",{},"N°"),...vs.map(v=>el("th",{},(v.name||"?").slice(0,7)))));
- session.heats[h].numbers.forEach(n=>tb.append(el("tr",{},el("td",{class:"big"},n),...vs.map(v=>{const x=(v.scores||{})[h+"-"+n]||{};return el("td",{},(x.t||"–")+"/"+(x.p||"–"))}))));
- return el("div",{style:"overflow-x:auto"},tb,el("p",{class:"mut"},"Ogni cella: tecnica / performance."))}
+ session.heats[h].numbers.forEach(n=>tb.append(el("tr",{},el("td",{class:"big"},n),...vs.map(v=>{const x=(v.scores||{})[h+"-"+n]||{};return el("td",{},crit().map(c=>x[c.k]||"–").join("/"))}))));
+ return el("div",{style:"overflow-x:auto"},tb,el("p",{class:"mut"},"Ogni cella: "+crit().map(c=>c.n.toLowerCase()).join(" / ")+"."))}
 function catDetail(){
  const c=cats.find(x=>x.id===selCat);if(!c){selCat=null;return catAdmin()}
  const root=el("div",{},el("button",{class:"sec sm",on:{click:()=>{selCat=null;msg="";render()}}},"← Categorie"),el("h1",{},c.name));
