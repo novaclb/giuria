@@ -447,6 +447,7 @@ function editorView(){
  const jn=el("input",{type:"number",inputmode:"numeric",placeholder:"Es. 5",value:draft.judges||""});jn.addEventListener("input",()=>{draft.judges=jn.value});
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice per i giudici"),code),el("div",{class:"card"},el("b",{},"Quanti giudici votano?"),el("p",{class:"mut"},"La batteria successiva parte da sola quando tutti hanno premuto Prosegui. Lascia vuoto per cambiare batteria a mano."),jn));
  if(msg)root.append(el("p",{class:"err"},msg));
+ if(draft.heats.some(h=>h.numbers.length))root.append(progBtns("camp"));
  root.append(el("button",{class:"full",on:{click:async()=>{const heats=draft.heats.filter(h=>h.numbers.length).map((h,i)=>({name:(h.name||"").trim()||"Batteria "+(i+1),numbers:h.numbers}));
   if(!heats.length||!draft.code.trim()){msg="Aggiungi almeno un numero e il codice.";return render()}
   try{await db.doc("session/main").set({heats,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),judges:Math.max(0,Math.min(15,parseInt(draft.judges)||0)),sid:session&&session.sid||Date.now(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
@@ -461,6 +462,7 @@ function adminView(){
   el("div",{class:"row"},(()=>{const pc=campPending(),cb=el("button",{class:"sec"},session.open?"Chiudi voti e scarica PDF":"Riapri voti"),go=()=>{if(session.open)savePdf();db.doc("session/main").update({open:!session.open})};
     if(session.open&&pc>0)arm(cb,"campclose","Mancano "+pc+" giudici: tocca ancora",go);else cb.addEventListener("click",go);return cb})(),
    el("span",{class:"mut"},votes.length+" giudici")),session.open?null:el("button",{class:"full",on:{click:savePdf}},"Scarica PDF")));
+ root.append(progBtns("camp"));
  root.append(el("h2",{},"Batteria attiva per i giudici"),chips(session.active,i=>{
   if(i!==session.active&&campPending()>0&&armedKey!=="heat"+i){armedKey="heat"+i;clearTimeout(armedT);armedT=setTimeout(()=>{armedKey="";render()},7000);return render()}
   armedKey="";viewHeat=i;db.doc("session/main").update({active:i})}));
@@ -709,6 +711,7 @@ function catAdmin(){
   root.append(el("div",{class:"card"},el("b",{},c.name),el("p",{class:"mut"},c.numbers.length+" numeri · "+(c.done?"Conclusa":r.label)),
    el("div",{class:"row"},c.done?null:el("span",{class:"mini"},el("button",{class:"sec sm",on:{click:()=>moveCat(c,-1)}},"▲"),el("button",{class:"sec sm",on:{click:()=>moveCat(c,1)}},"▼")),el("button",{class:"sec",on:{click:()=>{selCat=c.id;msg="";render()}}},"Apri"),
     el("button",{class:on?"":"sec",on:{click:()=>db.doc("event/main").update({active:c.id})}},on?"In pista ✓":"Metti in pista")),c.done?revealBtn(c):null))});
+ if(cats.length)root.append(progBtns("cat"));
  if(cats.length)root.append(el("button",{class:"full sec",on:{click:()=>catPdf(cats)}},"Scarica PDF di tutta la gara"));
  if(!cats.length||cats.some(c=>!c.done))root.append(closeComp());
  return root}
@@ -802,6 +805,41 @@ function catPdf(list){
    fr.result.forEach(x=>line("N° "+x.n+(athName("cat",x.n)?" "+athName("cat",x.n):"")+": "+fv.map(v=>(v.name||"?")+" P"+((v.places||{})[x.n]||"-")).join(" | "),9))}
   else line("Categoria non ancora conclusa.",10)});
  try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="risultati-"+(slug((ev&&ev.name)||"")||"gara")+(list.length===1?"-"+(slug(list[0].name)||"categoria"):"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){msg="Download non riuscito.";render();return false}}
+
+
+/* ====== PROGRAMMA BATTERIE (PDF da stampare e appendere) ====== */
+const pz=t=>String(t==null?"":t).replace(/→/g,">").replace(/[–—]/g,"-").replace(/[’‘]/g,"'").replace(/[^\x20-\xFF]/g,"");
+function progData(kind){
+ if(kind==="camp"){const src=draft?draft.heats.filter(h=>h.numbers.length).map((h,i)=>({title:(h.name||"").trim()||"Batteria "+(i+1),nums:h.numbers})):(session?session.heats.map(h=>({title:h.name,nums:h.numbers})):[]);
+  return{title:(draft?draft.raceName:session&&session.raceName)||"Programma gara",groups:[{head:"",heats:src}]}}
+ return{title:(ev&&ev.name)||"Programma gara",groups:cats.map(c=>{const r=c.rounds[0];return{head:c.name+(r.type==="final"?" - Finale":" - "+r.label),heats:r.heats.map((h,i)=>({title:r.type==="final"?"Finale":"Batteria "+(i+1),nums:h.nums}))}})}}
+function progPdf(kind,sheets){
+ if(!window.jspdf){msg="PDF non disponibile su questo dispositivo.";return render()}
+ const D=progData(kind);if(!D.groups.some(g=>g.heats.length)){msg="Non ci sono ancora batterie da stampare.";return render()}
+ const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),nm=n=>pz(athName(kind,n)),dt=today();let first=true,tot=0;
+ const all=[];D.groups.forEach(g=>g.heats.forEach(h=>{tot++;all.push({g:g.head,h,i:tot})}));
+ const hdr=(y)=>{doc.setFont("helvetica","bold");doc.setFontSize(sheets?16:20);doc.text(pz(D.title),15,y);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(dt,195,y,{align:"right"})};
+ if(sheets){
+  all.forEach(x=>{if(!first)doc.addPage();first=false;let y=20;hdr(y);y+=14;
+   if(x.g){doc.setFont("helvetica","bold");doc.setFontSize(26);const ls=doc.splitTextToSize(pz(x.g),180);doc.text(ls,15,y);y+=ls.length*11+2}
+   doc.setFont("helvetica","bold");doc.setFontSize(x.g?20:30);const tl=doc.splitTextToSize(pz(x.h.title),180);doc.text(tl,15,y+4);y+=tl.length*(x.g?9:13)+8;
+   doc.setDrawColor(150);doc.line(15,y-3,195,y-3);
+   const n=x.h.nums,two=n.length>9,fs=two?20:26,rh=two?13:17,per=two?Math.ceil(n.length/2):n.length;
+   n.forEach((num,k)=>{const col=two?Math.floor(k/per):0,r=two?k%per:k,xx=15+col*93,yy=y+8+r*rh;doc.setFont("helvetica","bold");doc.setFontSize(fs);doc.text(String(num),xx,yy);
+    const name=nm(num);if(name){doc.setFont("helvetica","normal");doc.setFontSize(two?13:17);doc.text(doc.splitTextToSize(name,two?62:140)[0],xx+(two?22:30),yy)}});
+   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Batteria "+x.i+" di "+tot+" - presentatevi in pista quando viene chiamata la vostra batteria.",15,287)})
+ }else{
+  let y=20;hdr(y);y+=6;let cg=null;
+  all.forEach(x=>{const n=x.h.nums,rows=Math.ceil(n.length/2),need=14+rows*6.5+(x.g&&x.g!==cg?12:0);
+   if(y+need>285){doc.addPage();y=18}
+   if(x.g&&x.g!==cg){cg=x.g;y+=6;doc.setFont("helvetica","bold");doc.setFontSize(14);doc.setTextColor(40,90,170);doc.text(pz(x.g),15,y);doc.setTextColor(0);y+=3}
+   y+=7;doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(x.i+". "+pz(x.h.title),15,y);doc.setDrawColor(190);doc.line(15,y+1.5,195,y+1.5);y+=7;
+   for(let r=0;r<rows;r++){[0,1].forEach(c=>{const num=n[r+c*rows];if(num===undefined)return;const xx=15+c*92;doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text(String(num),xx,y);const name=nm(num);if(name){doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(doc.splitTextToSize(name,66)[0],xx+14,y)}});y+=6.5}
+   y+=1});
+  const pg=doc.getNumberOfPages();for(let i=1;i<=pg;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(120);doc.text("Pagina "+i+" di "+pg,195,290,{align:"right"});doc.setTextColor(0)}}
+ try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download=(sheets?"batterie-fogli-":"programma-")+(slug(D.title)||"gara")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
+const progBtns=kind=>el("div",{class:"card"},el("b",{},"Programma da stampare"),el("p",{class:"mut"},"Per appendere: ognuno vede quando balla e in quale batteria."),
+ el("button",{class:"full",on:{click:()=>progPdf(kind,false)}},"PDF programma (elenco unico)"),el("button",{class:"full sec",on:{click:()=>progPdf(kind,true)}},"PDF un foglio per batteria"));
 
 const onErr=e=>{dbErr=(e&&e.code)||"errore";render()};
 function startApp(admin){
