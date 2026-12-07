@@ -165,6 +165,7 @@ function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function parseNums(s){const out=[];for(const part of s.split(/[,\s;]+/)){if(!part)continue;const m=part.match(/^(\d+)-(\d+)$/);if(m){for(let i=+m[1];i<=+m[2]&&out.length<600;i++)out.push(String(i))}else out.push(part.slice(0,6))}return [...new Set(out)]}
 const DCRIT=[{k:"t",n:"Tecnica e qualità"},{k:"p",n:"Performance"}];
+const SIM=()=>!!session&&session.sim!==false;
 const crit=()=>(session&&session.crit&&session.crit.length?session.crit:DCRIT),okS=x=>!!x&&crit().every(c=>x[c.k]),anyS=x=>!!x&&crit().some(c=>x[c.k]),shT=n=>n.length>8?n.slice(0,7)+".":n;
 function ranking(h){const nums=(session&&session.heats[h])?session.heats[h].numbers:[];return nums.map(n=>{const s={};crit().forEach(c=>{s[c.k]=0});let c0=0;votes.forEach(v=>{const x=v.scores&&v.scores[h+"-"+n];if(okS(x)){crit().forEach(c=>{s[c.k]+=x[c.k]});c0++}});return{n,s,c:c0,sum:crit().reduce((a,c)=>a+s[c.k],0)}}).sort((a,b)=>b.sum-a.sum)}
 
@@ -208,22 +209,23 @@ const PKbg=pos=>pos===1?PKC.gold:pos===2?PKC.silver:pos===3?PKC.bronze:null;
 const PKnm=(k,n)=>{const a=athName(k,n);return a?"N° "+n+" · "+a:"N° "+n};
 async function savePdf(){
  if(!dl||!window.jspdf){msg="PDF non disponibile su questo dispositivo.";return render()}
- const cr=crit(),vs=votes.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")),K=pdfKit(session.raceName||"Risultati gara","Gara Camp · "+today()+" · "+vs.length+" giudici · voto da 5 a 10",vs.length>6||cr.length>3),hasN=session.heats.some(h=>h.numbers.some(n=>athName("camp",n)));
+ const sim=SIM(),cr=crit(),vs=votes.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")),K=pdfKit(session.raceName||(sim?"Simulazione":"Risultati gara"),(sim?"Simulazione":"Gara Camp")+" · "+today()+" · "+vs.length+" giudici · "+(sim?"valutazione tecnica":"voto")+" da 5 a 10",vs.length>6||cr.length>3),hasN=session.heats.some(h=>h.numbers.some(n=>athName("camp",n)));
  K.section("Come si legge");
- K.para("Ogni giudice dà un voto da 5 a 10 per ciascun parametro: "+cr.map(c=>c.n).join(", ")+". Il punteggio di un atleta è la somma dei voti di tutti i giudici su tutti i parametri. Vince il totale più alto; a parità di totale la posizione è la stessa.",9.5);
+ if(sim)K.para("Ogni giudice valuta ciascun parametro tecnico ("+cr.map(c=>c.n).join(", ")+") con un punteggio da 5 a 10. Il totale è la somma delle valutazioni di tutti i giudici. In ogni batteria le atlete sono elencate dal totale più alto al più basso.",9.5);
+ else K.para("Ogni giudice dà un voto da 5 a 10 per ciascun parametro: "+cr.map(c=>c.n).join(", ")+". Il punteggio di un atleta è la somma dei voti di tutti i giudici su tutti i parametri. Vince il totale più alto; a parità di totale la posizione è la stessa.",9.5);
  K.para("Giudici: "+(vs.map(v=>v.name||"?").join(", ")||"nessuno"),9.5,true);
- K.legend([[PKC.gold,"1° posto"],[PKC.silver,"2° posto"],[PKC.bronze,"3° posto"]]);
- K.section("Podio di ogni batteria");
- K.table([{h:"Batteria",w:30},{h:"1° posto",w:26},{h:"2° posto",w:26},{h:"3° posto",w:26}],session.heats.map((h,hi)=>{const r=ranking(hi).filter(x=>x.c);return[h.name,...[0,1,2].map(i=>r[i]?PKnm("camp",r[i].n)+" ("+r[i].sum+")":"–")]}),{rh:8,fs:9});
+ if(!sim){K.legend([[PKC.gold,"1° posto"],[PKC.silver,"2° posto"],[PKC.bronze,"3° posto"]]);
+  K.section("Podio di ogni batteria");
+  K.table([{h:"Batteria",w:30},{h:"1° posto",w:26},{h:"2° posto",w:26},{h:"3° posto",w:26}],session.heats.map((h,hi)=>{const r=ranking(hi).filter(x=>x.c);return[h.name,...[0,1,2].map(i=>r[i]?PKnm("camp",r[i].n)+" ("+r[i].sum+")":"–")]}),{rh:8,fs:9})}
  session.heats.forEach((h,hi)=>{const r=ranking(hi);K.gap(3);K.section(h.name);
-  const cols=[{h:"Pos",w:8,al:"c"},{h:"N°",w:8,al:"c"},{h:"Atleta",w:hasN?30:12},...cr.map(c=>({h:c.n,w:Math.max(11,Math.min(18,(180-60)/cr.length)),al:"c"})),{h:"Totale",w:12,al:"c",b:true}];
-  let pos=0,prev=null;const rows=r.map((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}const bg=x.c?PKbg(pos):null;return{c:[x.c?pos+"°":"–",x.n,athName("camp",x.n),...cr.map(c=>x.c?x.s[c.k]:"–"),x.c?x.sum:"–"],bg:bg||undefined,b:!!bg&&pos<=3}});
+  const cols=[...(sim?[]:[{h:"Pos",w:8,al:"c"}]),{h:"N°",w:8,al:"c"},{h:"Atleta",w:hasN?30:12},...cr.map(c=>({h:c.n,w:Math.max(11,Math.min(18,(180-60)/cr.length)),al:"c"})),{h:"Totale",w:12,al:"c",b:true}];
+  let pos=0,prev=null;const rows=r.map((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}const bg=!sim&&x.c?PKbg(pos):null;return{c:[...(sim?[]:[x.c?pos+"°":"–"]),x.n,athName("camp",x.n),...cr.map(c=>x.c?x.s[c.k]:"–"),x.c?x.sum:"–"],bg:bg||undefined,b:!sim&&!!bg&&pos<=3}});
   K.table(cols,rows,{rh:7});
   if(!vs.length){K.para("Nessun voto ricevuto.",9,true);return}
-  K.sub("Voti di ogni giudice  ("+cr.map(c=>c.n).join(" · ")+")");
+  K.sub((sim?"Valutazione":"Voti")+" di ogni giudice  ("+cr.map(c=>c.n).join(" · ")+")");
   const jw=Math.max(9,Math.min(26,(K.CW-(hasN?44:14))/vs.length*1)),mc=[{h:"N°",w:8,al:"c"},...(hasN?[{h:"Atleta",w:30}]:[]),...vs.map(v=>({h:v.name||"?",w:jw,al:"c"}))];
   K.table(mc,h.numbers.map(n=>({c:[n,...(hasN?[athName("camp",n)]:[]),...vs.map(v=>{const x=(v.scores||{})[hi+"-"+n];return crit().map(c=>x&&x[c.k]||"–").join("·")})]})),{rh:6.4,fs:8.5})});
- if(!K.finish(("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf")){msg="Download non riuscito.";render()}}
+ if(!K.finish(((sim?"simulazione-":"risultati-")+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf")){msg="Download non riuscito.";render()}}
 
 /* ====== PANNELLO GIUDICI (stato in tempo reale) ====== */
 let jpOpen=false,selJ="";
@@ -486,11 +488,11 @@ async function undoRound(c){
   pmsg=""}catch(e){pmsg="Errore nell’annullamento."}}
 let campTv=false;
 function campScreen(){const root=el("div",{class:"scr"});
- if(!session){root.append(el("h1",{},"In attesa della gara…"));return root}
+ if(!session){root.append(el("h1",{},"In attesa della simulazione…"));return root}
  const h=Math.min(session.active,session.heats.length-1),H=session.heats[h],nx=session.heats[h+1];
- root.append(el("h1",{},session.raceName||"Gara Camp"),el("p",{class:"mut"},today()));
- if(!session.open&&session.prog&&session.judges&&h>=session.heats.length-1&&session.prog.n>=session.judges){root.append(el("h2",{},"Gara conclusa"));return root}
- if(!session.open){root.append(el("h2",{},"Votazioni chiuse"));return root}
+ const sm=SIM();root.append(el("h1",{},session.raceName||(sm?"Simulazione":"Gara Camp")),el("p",{class:"mut"},today()));
+ if(!session.open&&session.prog&&session.judges&&h>=session.heats.length-1&&session.prog.n>=session.judges){root.append(el("h2",{},sm?"Simulazione conclusa":"Gara conclusa"));return root}
+ if(!session.open){root.append(el("h2",{},sm?"Valutazioni chiuse":"Votazioni chiuse"));return root}
  root.append(el("h2",{},"In pista: "+H.name),el("div",{class:"card"},el("div",{class:"bign"},H.numbers.join("   "))));
  if(session.judges&&session.prog&&session.prog.h===h)root.append(el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(session.prog.n/session.judges*100))+"%"})),el("div",{class:"mut"},"Giudici che hanno completato: "+session.prog.n+" / "+session.judges)));
  if(nx)root.append(el("h2",{},"Prossima: "+nx.name),el("p",{class:"mut",style:"font-size:22px"},nx.numbers.join("   ")));
@@ -519,7 +521,7 @@ function loginView(){
 function chips(cur,fn){return el("div",{class:"chips"},session.heats.map((h,i)=>el("button",{class:"chip"+(i===cur?" on":""),on:{click:()=>fn(i)}},h.name)))}
 
 let draft=null,focusH=null;
-function newDraft(){return{crit:(session&&session.crit&&session.crit.length?session.crit:DCRIT).map(c=>({...c})),judges:session&&session.judges?String(session.judges):"",code:session?session.code:String(1000+Math.floor(Math.random()*9000)),raceName:session?(session.raceName||""):"",heats:session?session.heats.map(h=>({name:/^Batteria \d+$/.test(h.name)?"":h.name,numbers:[...h.numbers]})):[{numbers:[]}]}}
+function newDraft(){return{sim:session?session.sim!==false:true,crit:(session&&session.crit&&session.crit.length?session.crit:DCRIT).map(c=>({...c})),judges:session&&session.judges?String(session.judges):"",code:session?session.code:String(1000+Math.floor(Math.random()*9000)),raceName:session?(session.raceName||""):"",heats:session?session.heats.map(h=>({name:/^Batteria \d+$/.test(h.name)?"":h.name,numbers:[...h.numbers]})):[{numbers:[]}]}}
 function startEdit(){draft=newDraft();msg="";render()}
 function editorView(){
  const root=el("div",{},el("h1",{},session?"Modifica gara":"Nuova gara"));const rn=el("input",{placeholder:"Es. Camp Stage Latino",value:draft.raceName||"",maxlength:"80"});rn.addEventListener("input",()=>{draft.raceName=rn.value});root.append(el("div",{class:"card"},el("b",{},"Nome della gara"),el("p",{class:"mut"},"La data si inserisce da sola."),rn));
@@ -539,6 +541,8 @@ function editorView(){
  const code=el("input",{value:draft.code,placeholder:"Codice giudici",inputmode:"numeric",maxlength:"8"});code.addEventListener("input",()=>{draft.code=code.value});
  const jn=el("input",{type:"number",inputmode:"numeric",placeholder:"Es. 5",value:draft.judges||""});jn.addEventListener("input",()=>{draft.judges=jn.value});
  if(!draft.crit||!draft.crit.length)draft.crit=DCRIT.map(c=>({...c}));
+ if(draft.sim===undefined)draft.sim=true;
+ root.append(el("div",{class:"card"},el("button",{class:"full"+(draft.sim?"":" sec"),on:{click:()=>{draft.sim=!draft.sim;render()}}},draft.sim?"Modalità simulazione: attiva ✓":"Modalità simulazione: spenta"),el("p",{class:"mut"},draft.sim?"Nei PDF e sullo schermo non compaiono posizioni, podio o la parola “gara”: solo i punteggi tecnici, in ordine dal più alto.":"Nei PDF compaiono posizioni e podio, come in una gara.")));
  root.append(el("div",{class:"card"},el("b",{},"Parametri da valutare"),el("p",{class:"mut"},"Ogni giudice dà un voto da 5 a 10 per ciascun parametro (es. Tecnica, Performance, Postura)."),
   ...draft.crit.map((c,i)=>{const inp=el("input",{value:c.n,maxlength:"30",placeholder:"Nome del parametro"});inp.addEventListener("input",()=>{c.n=inp.value});
    return el("div",{class:"row"},inp,draft.crit.length>1?el("button",{class:"sec sm",on:{click:()=>{draft.crit.splice(i,1);render()}}},"Elimina"):null)}),
@@ -550,7 +554,7 @@ function editorView(){
  root.append(el("button",{class:"full",on:{click:async()=>{const heats=draft.heats.filter(h=>h.numbers.length).map((h,i)=>({name:(h.name||"").trim()||"Batteria "+(i+1),numbers:h.numbers}));
   if(!heats.length||!draft.code.trim()){msg="Aggiungi almeno un numero e il codice.";return render()}
   try{const cl=(draft.crit||[]).map(c=>({k:c.k,n:(c.n||"").trim()})).filter(c=>c.n),crit=cl.length?cl:DCRIT;
-  await db.doc("session/main").set({heats,crit,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),judges:Math.max(0,Math.min(15,parseInt(draft.judges)||0)),sid:session&&session.sid||Date.now(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
+  await db.doc("session/main").set({heats,crit,sim:draft.sim!==false,raceName:(draft.raceName||"").trim(),code:draft.code.trim(),judges:Math.max(0,Math.min(15,parseInt(draft.judges)||0)),sid:session&&session.sid||Date.now(),open:session?session.open:true,active:session?Math.min(session.active,heats.length-1):0});draft=null;msg="";viewHeat=null;render()}catch(e){msg="Errore nel salvataggio.";render()}}}},"Salva gara"));
  if(session)root.append(el("button",{class:"full sec",on:{click:()=>{draft=null;msg="";render()}}},"Annulla"));
  return root}
 function adminView(){
@@ -600,7 +604,7 @@ function judgeView(){
  const sv=()=>track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores,fin:judge.fin||[],t:Date.now()}));
  if(isFin){
   const pr=session.prog&&session.prog.h===h?session.prog.n:0,of=session.judges||0;
-  root.append(el("div",{class:"card done"},el("b",{},session.open?"Batteria completata ✓":"Gara conclusa. Grazie!"),
+  root.append(el("div",{class:"card done"},el("b",{},session.open?"Batteria completata ✓":(SIM()?"Simulazione conclusa. Grazie!":"Gara conclusa. Grazie!")),
    session.open?el("p",{class:"mut"},isLast?"Attendi che gli altri giudici abbiano completato: poi la gara è finita.":"Attendi che gli altri giudici abbiano completato: la prossima batteria si aprirà da sola."):null,
    session.open&&of?el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(pr/of*100))+"%"})),el("div",{class:"mut"},pr+" / "+of+" giudici hanno completato")):null,
    session.open?el("button",{class:"full sec",on:{click:()=>{judge.fin=judge.fin.filter(x=>x!==fkey);msg="";sv();render()}}},"Modifica i miei voti"):null));
