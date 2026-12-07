@@ -11,7 +11,7 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,
 main{max-width:520px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:20px 0 8px}
 .mut{color:var(--mut);font-size:14px}
-.qual{display:none;margin-top:12px;border-top:1px solid rgba(128,128,128,.3);padding-top:10px}.qt{font-weight:800;font-size:15px;margin-bottom:2px}.qrow{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid rgba(128,128,128,.18)}.qn{font-size:19px;min-width:38px}.qnm{font-size:14px}
+.tg{border:0;border-radius:999px;padding:4px 11px;font-weight:800;font-size:12px;margin-left:8px;background:rgba(128,128,128,.35);color:inherit;cursor:pointer;flex:none}.tg.on{background:var(--ok);color:#fff}.jr.off{opacity:.6}.qual{display:none;margin-top:12px;border-top:1px solid rgba(128,128,128,.3);padding-top:10px}.qt{font-weight:800;font-size:15px;margin-bottom:2px}.qrow{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid rgba(128,128,128,.18)}.qn{font-size:19px;min-width:38px}.qnm{font-size:14px}
 .zlogo{display:flex;align-items:center;gap:12px;margin:2px 0 14px}.zlogo svg{flex:none;border-radius:22%}.zlogo b{display:block;font-size:22px;letter-spacing:.32em;line-height:1}.zlogo span{display:block;font-size:10.5px;letter-spacing:.5em;color:var(--mut);margin-top:6px;font-weight:600}.zlogo.sm svg{width:30px;height:30px}.zlogo.sm b{font-size:15px}.zlogo.sm span{font-size:8px;margin-top:4px}.zlogo.sm{margin:0 0 8px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}
 input,textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--mut);background:var(--bg);color:var(--fg);margin:6px 0}
@@ -166,6 +166,10 @@ function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function parseNums(s){const out=[];for(const part of s.split(/[,\s;]+/)){if(!part)continue;const m=part.match(/^(\d+)-(\d+)$/);if(m){for(let i=+m[1];i<=+m[2]&&out.length<600;i++)out.push(String(i))}else out.push(part.slice(0,6))}return [...new Set(out)]}
 const DCRIT=[{k:"t",n:"Tecnica e qualità"},{k:"p",n:"Performance"}];
 const SIM=()=>!!session&&session.sim!==false;
+const disL=k=>new Set((((k==="cat"?ev:session)||{}).dis)||[]);
+const jOf=()=>(session.prog&&session.prog.of!=null?session.prog.of:session.judges)||0;
+const evNeed=()=>Math.max(0,((ev&&ev.judges)||0)-disL("cat").size);
+function toggleJ(kind,u,off){const D=[...disL(kind)],nx=off?D.filter(x=>x!==u):[...D,u];db.doc(kind==="cat"?"event/main":"session/main").update({dis:nx}).catch(()=>{})}
 const crit=()=>(session&&session.crit&&session.crit.length?session.crit:DCRIT),okS=x=>!!x&&crit().every(c=>x[c.k]),anyS=x=>!!x&&crit().some(c=>x[c.k]),shT=n=>n.length>8?n.slice(0,7)+".":n;
 function ranking(h){const nums=(session&&session.heats[h])?session.heats[h].numbers:[];return nums.map(n=>{const s={};crit().forEach(c=>{s[c.k]=0});let c0=0;votes.forEach(v=>{const x=v.scores&&v.scores[h+"-"+n];if(okS(x)){crit().forEach(c=>{s[c.k]+=x[c.k]});c0++}});return{n,s,c:c0,sum:crit().reduce((a,c)=>a+s[c.k],0)}}).sort((a,b)=>b.sum-a.sum)}
 
@@ -250,15 +254,15 @@ function jpanel(){
   if(cc){title=cc.name;sub=cc.rounds[cc.cur].label;st=u=>catSt(cc,u)}else title=cats.length&&!cats.some(x=>!x.done)?"Gara conclusa":"Nessun turno in corso"}
  else if(adminMode==="pub")return null;
  else{if(!session||draft)return null;kind="camp";title=session.heats[Math.min(session.active,session.heats.length-1)].name;sub="batteria attiva";st=campSt}
- const R=roster(kind),slots=Math.max(need,R.length),list=[];let ready=0;
+ const R=roster(kind),D=disL(kind),slots=Math.max(need,R.length),list=[];let ready=0;
  for(let i=0;i<slots;i++){const u=R[i];if(!u){list.push({empty:true});continue}
-  const s=st?st(u):{s:0,k:0,tot:0};if(s.s===2)ready++;list.push({u,s,on:jOn(u)})}
- const total=kind==="cat"?need:R.length,all=!!st&&total>0&&ready>=total;
- const dots=el("span",{class:"dots"},list.map(x=>el("i",{class:"dot "+(x.empty?"e":["r","y","g"][x.s.s])})));
+  const s=st?st(u):{s:0,k:0,tot:0};if(s.s===2&&!D.has(u.uid))ready++;list.push({u,s,on:jOn(u),d:D.has(u.uid)})}
+ const total=kind==="cat"?Math.max(0,need-D.size):R.length-R.filter(u=>D.has(u.uid)).length,all=!!st&&total>0&&ready>=total;
+ const dots=el("span",{class:"dots"},list.map(x=>el("i",{class:"dot "+(x.empty||x.d?"e":["r","y","g"][x.s.s])})));
  const body=el("div",{class:"jl"},list.map((x,i)=>{
   if(x.empty)return el("div",{class:"jr",style:"cursor:default"},el("i",{class:"dot e"}),el("b",{},"G"+(i+1)),el("span",{class:"jn mut"},"in attesa di entrare"));
-  const u=x.u,s=x.s,sel=selJ===u.uid,txt=(!st?"in attesa":s.s===2?"completato":s.s===1?"in corso "+s.k+"/"+s.tot:"non iniziato")+(x.on?"":" · offline");
-  const row=el("div",{class:"jr"+(sel?" sel":""),on:{click:()=>{selJ=sel?"":u.uid;refreshPanel()}}},el("i",{class:"dot "+["r","y","g"][s.s]}),el("b",{},"G"+(i+1)),el("span",{class:"jn"},u.name),el("span",{class:"jm"},txt));
+  const u=x.u,s=x.s,sel=selJ===u.uid,txt=x.d?"disabilitato":(!st?"in attesa":s.s===2?"completato":s.s===1?"in corso "+s.k+"/"+s.tot:"non iniziato")+(x.on?"":" · offline");
+  const row=el("div",{class:"jr"+(sel?" sel":"")+(x.d?" off":""),on:{click:()=>{selJ=sel?"":u.uid;refreshPanel()}}},el("i",{class:"dot "+(x.d?"e":["r","y","g"][s.s])}),el("b",{},"G"+(i+1)),el("span",{class:"jn"},u.name),el("span",{class:"jm"},txt),el("button",{class:"tg"+(x.d?"":" on"),title:x.d?"Abilita":"Disabilita",on:{click:e=>{e.stopPropagation();toggleJ(kind,u.uid,x.d)}}},x.d?"OFF":"ON"));
   if(!sel)return row;
   const acts=el("div",{class:"jact"});
   if(kind==="cat"&&cc&&s.s<2){const b=el("button",{class:"sec"},"Segna completato");arm(b,"force"+u.uid,"Tocca ancora: conta i voti già dati",()=>forceDone(cc,u));acts.append(b)}
@@ -275,11 +279,12 @@ function qualBox(c){const pr=c.rounds[c.cur-1],nx=c.rounds[c.cur],ok=pr&&pr.type
  return el("div",{class:"qual"},el("div",{class:"qt"},"Accedono "+dest),el("div",{class:"mut"},c.name+" · "+L.length+" atleti"),
   ...L.map(n=>el("div",{class:"qrow"},el("b",{class:"qn"},n),el("span",{class:"qnm"},athName("cat",n)))))}
 let campBusy="";
-function campAuto(){if(!isAdmin||!session||!session.open||!session.judges)return;
- const h=Math.min(session.active,session.heats.length-1),key=(session.sid||"0")+"-"+h,n=votes.filter(v=>(v.fin||[]).includes(key)).length;
- if(n>=session.judges){if(campBusy===key)return;campBusy=key;setTimeout(()=>{campBusy=""},2500);
-  db.doc("session/main").update(h<session.heats.length-1?{active:h+1,prog:{h:h+1,n:0}}:{open:false,prog:{h,n}}).catch(()=>{});return}
- if(!session.prog||session.prog.h!==h||session.prog.n!==n)db.doc("session/main").update({prog:{h,n}}).catch(()=>{})}
+function campAuto(){if(!isAdmin||!session||!session.open)return;
+ const D=disL("camp"),base=session.judges||(SIM()?roster("camp").length:0);if(!base)return;
+ const need=Math.max(0,base-D.size),h=Math.min(session.active,session.heats.length-1),key=(session.sid||"0")+"-"+h,n=votes.filter(v=>(v.fin||[]).includes(key)&&!D.has(v.id)).length;
+ if(need>0&&n>=need){if(campBusy===key)return;campBusy=key;setTimeout(()=>{campBusy=""},2500);
+  db.doc("session/main").update(h<session.heats.length-1?{active:h+1,prog:{h:h+1,n:0,of:need}}:{open:false,prog:{h,n,of:need}}).catch(()=>{});return}
+ if(!session.prog||session.prog.h!==h||session.prog.n!==n||session.prog.of!==need)db.doc("session/main").update({prog:{h,n,of:need}}).catch(()=>{})}
 function refreshPanel(){const old=app.querySelector(".jp"),n=jpanel();if(old&&n)old.replaceWith(n);else if(!!old!==!!n)render()}
 
 /* ====== VOTO DEL PUBBLICO (contest social) ====== */
@@ -491,10 +496,10 @@ function campScreen(){const root=el("div",{class:"scr"});
  if(!session){root.append(el("h1",{},"In attesa della simulazione…"));return root}
  const h=Math.min(session.active,session.heats.length-1),H=session.heats[h],nx=session.heats[h+1];
  const sm=SIM();root.append(el("h1",{},session.raceName||(sm?"Simulazione":"Gara Camp")),el("p",{class:"mut"},today()));
- if(!session.open&&session.prog&&session.judges&&h>=session.heats.length-1&&session.prog.n>=session.judges){root.append(el("h2",{},sm?"Simulazione conclusa":"Gara conclusa"));return root}
+ if(!session.open&&session.prog&&jOf()&&h>=session.heats.length-1&&session.prog.n>=jOf()){root.append(el("h2",{},sm?"Simulazione conclusa":"Gara conclusa"));return root}
  if(!session.open){root.append(el("h2",{},sm?"Valutazioni chiuse":"Votazioni chiuse"));return root}
  root.append(el("h2",{},"In pista: "+H.name),el("div",{class:"card"},el("div",{class:"bign"},H.numbers.join("   "))));
- if(session.judges&&session.prog&&session.prog.h===h)root.append(el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(session.prog.n/session.judges*100))+"%"})),el("div",{class:"mut"},"Giudici che hanno completato: "+session.prog.n+" / "+session.judges)));
+ if(jOf()&&session.prog&&session.prog.h===h)root.append(el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(session.prog.n/jOf()*100))+"%"})),el("div",{class:"mut"},"Giudici che hanno completato: "+session.prog.n+" / "+jOf())));
  if(nx)root.append(el("h2",{},"Prossima: "+nx.name),el("p",{class:"mut",style:"font-size:22px"},nx.numbers.join("   ")));
  return root}
 function screenView(){
@@ -548,7 +553,7 @@ function editorView(){
    return el("div",{class:"row"},inp,draft.crit.length>1?el("button",{class:"sec sm",on:{click:()=>{draft.crit.splice(i,1);render()}}},"Elimina"):null)}),
   draft.crit.length<6?el("button",{class:"full sec",on:{click:()=>{draft.crit.push({k:"k"+Date.now().toString(36),n:""});render()}}},"+ Aggiungi parametro"):null,
   session&&votes.length?el("p",{class:"mut"},"Attenzione: se aggiungi un parametro a gara iniziata, i voti già dati senza quel parametro risultano incompleti e i giudici devono completarli."):null));
- root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice per i giudici"),code),el("div",{class:"card"},el("b",{},"Quanti giudici votano?"),el("p",{class:"mut"},"La batteria successiva parte da sola quando tutti hanno premuto Prosegui. Lascia vuoto per cambiare batteria a mano."),jn));
+ root.append(el("div",{class:"card"},el("div",{class:"mut"},"Codice per i giudici"),code),el("div",{class:"card"},el("b",{},"Quanti giudici votano?"),el("p",{class:"mut"},"La batteria successiva parte da sola quando tutti hanno premuto Prosegui. Se lasci vuoto: in simulazione conta i giudici entrati, altrimenti cambi batteria a mano."),jn));
  if(msg)root.append(el("p",{class:"err"},msg));
  if(draft.heats.some(h=>h.numbers.length))root.append(progBtns("camp"));
  root.append(el("button",{class:"full",on:{click:async()=>{const heats=draft.heats.filter(h=>h.numbers.length).map((h,i)=>({name:(h.name||"").trim()||"Batteria "+(i+1),numbers:h.numbers}));
@@ -599,11 +604,12 @@ function judgeView(){
    msg?el("p",{class:"err"},msg):null));return root}
  const h=Math.min(session.active,session.heats.length-1),heat=session.heats[h];
  root.append(el("p",{class:"mut"},(session.raceName?session.raceName+" · ":"")+new Date().toLocaleDateString("it-IT")),el("h1",{},heat.name),el("p",{class:"mut"},judge.name+(session.open?"":" · voti chiusi")));
+ if(disL("camp").has(uid)){root.append(el("div",{class:"card"},el("b",{},"Votazione sospesa"),el("p",{class:"mut"},"L’admin ha sospeso la tua votazione. Attendi: potrai votare appena viene riattivata.")));return root}
  const fkey=(session.sid||"0")+"-"+h,isFin=(judge.fin||[]).includes(fkey),isLast=h>=session.heats.length-1;
  const complete=heat.numbers.every(n=>{const x=judge.scores[h+"-"+n]||{};return okS(x)});
  const sv=()=>track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores,fin:judge.fin||[],t:Date.now()}));
  if(isFin){
-  const pr=session.prog&&session.prog.h===h?session.prog.n:0,of=session.judges||0;
+  const pr=session.prog&&session.prog.h===h?session.prog.n:0,of=jOf();
   root.append(el("div",{class:"card done"},el("b",{},session.open?"Batteria completata ✓":(SIM()?"Simulazione conclusa. Grazie!":"Gara conclusa. Grazie!")),
    session.open?el("p",{class:"mut"},isLast?"Attendi che gli altri giudici abbiano completato: poi la gara è finita.":"Attendi che gli altri giudici abbiano completato: la prossima batteria si aprirà da sola."):null,
    session.open&&of?el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(pr/of*100))+"%"})),el("div",{class:"mut"},pr+" / "+of+" giudici hanno completato")):null,
@@ -766,17 +772,17 @@ async function advance(c,rv){
 function autoAdvance(){
  if(!isAdmin||!ev||!ev.active)return;
  const c0=cats.find(x=>x.id===ev.active);
- if(c0&&!c0.done){const k0=c0.id+"-"+c0.cur,n0=cvotes.filter(v=>v.cat===c0.id&&v.r===c0.cur&&v.done).length;
+ if(c0&&!c0.done){const DD=disL("cat"),k0=c0.id+"-"+c0.cur,n0=cvotes.filter(v=>v.cat===c0.id&&v.r===c0.cur&&v.done&&!DD.has(v.uid)).length;
   if(!ev.prog||ev.prog.k!==k0||ev.prog.n!==n0)db.doc("event/main").update({prog:{k:k0,n:n0}}).catch(()=>{})}
- if(!ev.judges)return;
- const c=c0;if(!c||c.done)return;
+ if(!ev.judges||!evNeed())return;
+ const DD2=disL("cat"),c=c0;if(!c||c.done)return;
  const key=c.id+"-"+c.cur;if(closing===key)return;
- const rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur&&v.done);
- if(rv.length<ev.judges)return;
+ const rv=cvotes.filter(v=>v.cat===c.id&&v.r===c.cur&&v.done&&!DD2.has(v.uid));
+ if(rv.length<evNeed())return;
  closing=key;
  (async()=>{const sn=await db.collection("catvotes").get();
-  const fresh=sn.docs.map(d=>({id:d.id,...d.data()})).filter(v=>v.cat===c.id&&v.r===c.cur&&v.done);
-  if(fresh.length>=ev.judges)await advance(c,fresh)})().then(()=>{closing=""},()=>{closing=""})}
+  const fresh=sn.docs.map(d=>({id:d.id,...d.data()})).filter(v=>v.cat===c.id&&v.r===c.cur&&v.done&&!DD2.has(v.uid));
+  if(fresh.length>=evNeed())await advance(c,fresh)})().then(()=>{closing=""},()=>{closing=""})}
 function livePanel(){
  const wrap=el("div",{});if(!cats.length)return wrap;
  if(!ev.judges)wrap.append(el("p",{class:"err"},"Imposta il numero di giudici (Modifica evento) per la chiusura automatica."));
@@ -790,7 +796,7 @@ function livePanel(){
    const b=el("button",{class:"full sec"},"Chiudi ora");
    if(!rv.length)b.addEventListener("click",()=>{pmsg="Nessun voto ancora.";render()});else arm(b,"now"+c.id,"Tocca ancora per chiudere",()=>advance(c,rv));
    wrap.append(el("div",{class:"card"},el("div",{class:"mut"},"In pista adesso"),el("b",{},c.name),el("p",{},r.label),
-    el("p",{class:"big"},"Giudici pronti: "+dn+" / "+(ev.judges||"?")),
+    el("p",{class:"big"},"Giudici pronti: "+dn+" / "+(ev.judges?evNeed():"?")),
     b,
     pmsg?el("p",{class:"err"},pmsg):null))}}
  if(ev.last)wrap.append(el("div",{class:"card"},el("div",{class:"mut"},"Ultimo turno chiuso"),el("b",{},ev.last.name+" · "+ev.last.label),el("p",{},ev.last.text)));
@@ -889,6 +895,7 @@ function catJudge(){
  watchCat();root.append(el("p",{class:"mut"},(ev.name?ev.name+" · ":"")+today()));
  if(!ev.active||!jcat){root.append(el("h1",{},"Giuria"),el("p",{class:"mut"},(ev.over?"Gara conclusa. Grazie!":"In attesa che l’admin avvii la gara.")));return root}
  const c=jcat;if(c.done){root.append(el("h1",{},c.name),el("p",{class:"mut"},"Categoria conclusa. Attendi la prossima."));return root}
+ if(disL("cat").has(uid)){root.append(el("h1",{},c.name),el("div",{class:"card"},el("b",{},"Votazione sospesa"),el("p",{class:"mut"},"L’admin ha sospeso la tua votazione. Attendi: potrai votare appena viene riattivata.")));return root}
  const r=c.rounds[c.cur],key=c.id+"-"+c.cur,fin=r.type==="final";
  if(jmKey!==key){jmKey=key;jm=null;if(unsubVote)unsubVote();
   unsubVote=db.doc("catvotes/"+key+"-"+uid).onSnapshot(sn=>{if(jmKey!==key)return;const d=sn.exists?sn.data():{};if(!jm||!sn.metadata.hasPendingWrites)jm={marks:d.marks||[],places:d.places||{},done:!!d.done};render()},()=>{if(jmKey===key&&!jm){jm={marks:[],places:{},done:false};render()}})}
@@ -907,7 +914,7 @@ function catJudge(){
    root.append(el("div",{class:"card"+(cur?" done":"")},row))})}
  const complete=fin?Object.keys(jm.places).length===r.heats[0].nums.length:jm.marks.length===r.quota;
  if(jm.done)root.append(el("div",{class:"card done"},el("b",{},(pend||saveErr)?"Invio in corso…":"Voto inviato ✓"),el("p",{class:"mut"},(pend||saveErr)?"Tieni aperta la pagina finché non compare ✓.":"Attendi che gli altri giudici abbiano completato."),
-  ev.judges&&!(pend||saveErr)?(()=>{const n=ev.prog&&ev.prog.k===key?ev.prog.n:0;return el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(n/ev.judges*100))+"%"})),el("div",{class:"mut"},n+" / "+ev.judges+" giudici hanno completato"))})():null,el("button",{class:"full sec",on:{click:()=>{jm.done=false;msg="";saveJ(c);render()}}},"Modifica il mio voto")));
+  ev.judges&&!(pend||saveErr)?(()=>{const n=ev.prog&&ev.prog.k===key?ev.prog.n:0,nd=evNeed()||ev.judges;return el("div",{},el("div",{class:"bar"},el("i",{style:"width:"+Math.min(100,Math.round(n/nd*100))+"%"})),el("div",{class:"mut"},n+" / "+nd+" giudici hanno completato"))})():null,el("button",{class:"full sec",on:{click:()=>{jm.done=false;msg="";saveJ(c);render()}}},"Modifica il mio voto")));
  else if(complete)root.append(el("button",{class:"full",on:{click:()=>{jm.done=true;msg="";saveJ(c);render()}}},"Prosegui"));
  if(msg)root.append(el("p",{class:"err"},msg));return root}
 
