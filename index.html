@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><title>Giuria Gara</title>
+<html lang="it"><head><meta charset="utf-8"><title>Zenit System</title>
+<meta name="theme-color" content="#1a1530"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zenit"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff;--fg:#14141a;--mut:#6b6b78;--card:#f3f3f7;--acc:#d6246e;--accfg:#fff;--ok:#1a8f4c;color-scheme:light}
@@ -9,6 +11,7 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,
 main{max-width:520px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:20px 0 8px}
 .mut{color:var(--mut);font-size:14px}
+.zlogo{display:flex;align-items:center;gap:12px;margin:2px 0 14px}.zlogo svg{flex:none;border-radius:22%}.zlogo b{display:block;font-size:22px;letter-spacing:.32em;line-height:1}.zlogo span{display:block;font-size:10.5px;letter-spacing:.5em;color:var(--mut);margin-top:6px;font-weight:600}.zlogo.sm svg{width:30px;height:30px}.zlogo.sm b{font-size:15px}.zlogo.sm span{font-size:8px;margin-top:4px}.zlogo.sm{margin:0 0 8px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}
 input,textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--mut);background:var(--bg);color:var(--fg);margin:6px 0}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;background:var(--acc);color:var(--accfg)}
@@ -163,19 +166,63 @@ function parseNums(s){const out=[];for(const part of s.split(/[,\s;]+/)){if(!par
 const DCRIT=[{k:"t",n:"Tecnica e qualità"},{k:"p",n:"Performance"}];
 const crit=()=>(session&&session.crit&&session.crit.length?session.crit:DCRIT),okS=x=>!!x&&crit().every(c=>x[c.k]),anyS=x=>!!x&&crit().some(c=>x[c.k]),shT=n=>n.length>8?n.slice(0,7)+".":n;
 function ranking(h){const nums=(session&&session.heats[h])?session.heats[h].numbers:[];return nums.map(n=>{const s={};crit().forEach(c=>{s[c.k]=0});let c0=0;votes.forEach(v=>{const x=v.scores&&v.scores[h+"-"+n];if(okS(x)){crit().forEach(c=>{s[c.k]+=x[c.k]});c0++}});return{n,s,c:c0,sum:crit().reduce((a,c)=>a+s[c.k],0)}}).sort((a,b)=>b.sum-a.sum)}
+
+/* ====== LOGO ZENIT SYSTEM ====== */
+let zU=0;
+function logoEl(sm){const u="z"+(++zU),d=el("div",{class:"zlogo"+(sm?" sm":"")});
+ d.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="52" height="52"><defs><linearGradient id="b'+u+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a1530"/><stop offset="1" stop-color="#4a1f2e"/></linearGradient><radialGradient id="l'+u+'" cx=".5" cy=".2" r=".7"><stop offset="0" stop-color="#ffd98a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="g'+u+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset="1" stop-color="#f2b94b"/></linearGradient></defs><rect width="512" height="512" fill="url(#b'+u+')"/><rect width="512" height="512" fill="url(#l'+u+')"/><path d="M150 198H362L150 354H362" fill="none" stroke="url(#g'+u+')" stroke-width="46" stroke-linejoin="miter" stroke-linecap="square" stroke-miterlimit="10"/><path d="M368 84L378 116L410 126L378 136L368 168L358 136L326 126L358 116Z" fill="url(#g'+u+')"/></svg><div><b>ZENIT</b><span>SYSTEM</span></div>';
+ return d}
+const ZPNG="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";
+
+/* ====== PDF: KIT GRAFICO PER I RISULTATI ====== */
+const PKC={ink:[27,34,56],acc:[41,82,163],mut:[105,113,130],line:[212,218,230],zebra:[245,247,251],gold:[255,238,181],silver:[232,236,243],bronze:[246,218,196],ok:[222,242,229],no:[243,244,246],white:[255,255,255]};
+function pdfKit(title,sub,land){
+ const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:land?"landscape":"portrait"}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=14,CW=W-2*M,C=PKC;let y=0;
+ const F=c=>doc.setFillColor(c[0],c[1],c[2]),T=c=>doc.setTextColor(c[0],c[1],c[2]),D=c=>doc.setDrawColor(c[0],c[1],c[2]),font=(sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal")};
+ const fit=(t,w)=>{const l=doc.splitTextToSize(pz(t),Math.max(4,w));return l[0]||""};
+ const al=(c,x,w)=>c==="r"?x+w-1.8:c==="c"?x+w/2:x+1.8,ao=c=>({align:c==="r"?"right":c==="c"?"center":"left"});
+ const small=()=>{T(C.mut);font(8.5,0);doc.text(fit(title,CW),M,10);D(C.line);doc.setLineWidth(.3);doc.line(M,12,W-M,12);T(C.ink);y=21};
+ const page=()=>{doc.addPage();small()},need=h=>{if(y+h>H-16)page()};
+ F(C.ink);doc.rect(0,0,W,30,"F");F(C.acc);doc.rect(0,30,W,1.4,"F");try{doc.addImage("data:image/png;base64,"+ZPNG,"PNG",W-M-17,6.5,17,17)}catch(e){}T(C.white);font(19,1);doc.text(fit(title,CW-22),M,14);T([200,208,228]);font(9.5,0);doc.text(fit(sub,CW-22),M,23);T(C.ink);y=42;
+ return{doc,W,H,M,CW,C,
+  section(t){need(18);F(C.acc);doc.rect(M,y-4.6,2.2,7,"F");T(C.ink);font(13,1);doc.text(fit(t,CW-6),M+5,y+.6);y+=9},
+  sub(t){need(34);y+=2;T(C.acc);font(10.5,1);doc.text(fit(t,CW),M,y);y+=5.5;T(C.ink)},
+  para(t,sz,mut){font(sz||9.5,0);T(mut?C.mut:C.ink);doc.splitTextToSize(pz(t),CW).forEach(l=>{need(6);doc.text(l,M,y);y+=(sz||9.5)*.42+1.3});T(C.ink);y+=1.5},
+  gap(n){y+=n},
+  legend(items){need(10);let x=M;font(8.5,0);items.forEach(([c,t])=>{F(c);D(C.line);doc.setLineWidth(.2);doc.rect(x,y-3.2,4.2,4.2,"FD");T(C.mut);doc.text(pz(t),x+6,y);x+=8+doc.getTextWidth(pz(t))+4});T(C.ink);y+=9},
+  table(cols,rows,o){o=o||{};const tw=cols.reduce((a,c)=>a+c.w,0),ws=cols.map(c=>c.w/tw*CW),rh=o.rh||7,fs=o.fs||9.5;
+   const hd=()=>{F(C.ink);doc.rect(M,y,CW,7.4,"F");T(C.white);font(Math.min(fs,9),1);let x=M;cols.forEach((c,i)=>{const tx=pz(c.h);let f=Math.min(fs,9);doc.setFontSize(f);while(f>6.5&&doc.getTextWidth(tx)>ws[i]-3){f-=.5;doc.setFontSize(f)}doc.text(fit(tx,ws[i]-3),al(c.al,x,ws[i]),y+5,ao(c.al));x+=ws[i]});y+=7.4;T(C.ink)};
+   need(7.4+rh*2);hd();
+   rows.forEach((r,ri)=>{const cells=r.c||r;if(y+rh>H-16){page();hd()}
+    F(r.bg||(ri%2?C.zebra:C.white));doc.rect(M,y,CW,rh,"F");D(C.line);doc.setLineWidth(.15);doc.line(M,y+rh,M+CW,y+rh);
+    let x=M;cols.forEach((c,i)=>{const v=cells[i];
+     if(v&&typeof v==="object"){F(C.line);doc.roundedRect(x+1.5,y+rh/2-1.7,ws[i]-3,3.4,1.7,1.7,"F");if(v.bar>0){F(C.acc);doc.roundedRect(x+1.5,y+rh/2-1.7,Math.max(3.4,(ws[i]-3)*v.bar),3.4,1.7,1.7,"F")}}
+     else{font(fs,(r.b||c.b)?1:0);T(v==="–"||v==="-"?C.mut:C.ink);doc.text(fit(v==null?"":v,ws[i]-3),al(c.al,x,ws[i]),y+rh/2+fs*.17,ao(c.al))}
+     x+=ws[i]});y+=rh});y+=4;T(C.ink)},
+  grid(items,n){const cw=CW/n,rh=6.4;font(8.5,0);for(let i=0;i<items.length;i+=n){need(rh+1);items.slice(i,i+n).forEach((it,j)=>{const x=M+j*cw;F(it.bg||C.no);doc.roundedRect(x+.6,y,cw-1.2,rh-1,1.2,1.2,"F");font(8.5,it.b);T(C.ink);doc.text(fit(it.t,cw-4),x+2.2,y+rh/2+.6)});y+=rh}y+=3},
+  finish(file){const pg=doc.getNumberOfPages(),now=new Date().toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"});
+   for(let i=1;i<=pg;i++){doc.setPage(i);D(C.line);doc.setLineWidth(.3);doc.line(M,H-12,W-M,H-12);T(C.mut);font(8,0);doc.text("Generato il "+pz(now)+" con Zenit System",M,H-7.5);doc.text("Pagina "+i+" di "+pg,W-M,H-7.5,{align:"right"})}
+   try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}}}
+const PKbg=pos=>pos===1?PKC.gold:pos===2?PKC.silver:pos===3?PKC.bronze:null;
+const PKnm=(k,n)=>{const a=athName(k,n);return a?"N° "+n+" · "+a:"N° "+n};
 async function savePdf(){
  if(!dl||!window.jspdf){msg="PDF non disponibile su questo dispositivo.";return render()}
- const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let y=18;
- const line=(t,sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal");for(const l of doc.splitTextToSize(String(t),180)){if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=sz*0.45+2}};
- const K=crit().length,stp=Math.min(20,Math.floor(112/(K+1))),cols=[15,26];for(let i=0;i<=K;i++)cols.push(40+i*stp);cols.push(40+(K+1)*stp);
- const row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(K>3?9:11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
- line(session.raceName||"Risultati gara",20,1);
- line("Data: "+new Date().toLocaleDateString("it-IT")+" - Giudici: "+votes.map(v=>v.name||"?").join(", "),10);y+=2;
- session.heats.forEach((h,hi)=>{y+=6;line(h.name,15,1);y+=1;row(["Pos","N°",...crit().map(c=>shT(c.n)),"Totale","Atleta"],1);
-  let pos=0,prev=null;ranking(hi).forEach((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}row([x.c?pos:"-",x.n,...crit().map(c=>x.c?x.s[c.k]:"-"),x.c?x.sum:"-",athName("camp",x.n)])});
-  y+=3;line("Dettaglio giudici",11,1);
-  h.numbers.forEach(n=>{const parts=votes.map(v=>{const x=(v.scores||{})[hi+"-"+n];return(v.name||"?")+" "+crit().map(c=>c.n.slice(0,3)+(x&&x[c.k]||"-")).join("/")});line("N° "+n+(athName("camp",n)?" "+athName("camp",n):"")+": "+parts.join(" | "),9)})});
- try{const u=URL.createObjectURL(doc.output("blob"));const a=document.createElement("a");a.href=u;a.download=("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){msg="Download non riuscito.";render()}}
+ const cr=crit(),vs=votes.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")),K=pdfKit(session.raceName||"Risultati gara","Gara Camp · "+today()+" · "+vs.length+" giudici · voto da 5 a 10",vs.length>6||cr.length>3),hasN=session.heats.some(h=>h.numbers.some(n=>athName("camp",n)));
+ K.section("Come si legge");
+ K.para("Ogni giudice dà un voto da 5 a 10 per ciascun parametro: "+cr.map(c=>c.n).join(", ")+". Il punteggio di un atleta è la somma dei voti di tutti i giudici su tutti i parametri. Vince il totale più alto; a parità di totale la posizione è la stessa.",9.5);
+ K.para("Giudici: "+(vs.map(v=>v.name||"?").join(", ")||"nessuno"),9.5,true);
+ K.legend([[PKC.gold,"1° posto"],[PKC.silver,"2° posto"],[PKC.bronze,"3° posto"]]);
+ K.section("Podio di ogni batteria");
+ K.table([{h:"Batteria",w:30},{h:"1° posto",w:26},{h:"2° posto",w:26},{h:"3° posto",w:26}],session.heats.map((h,hi)=>{const r=ranking(hi).filter(x=>x.c);return[h.name,...[0,1,2].map(i=>r[i]?PKnm("camp",r[i].n)+" ("+r[i].sum+")":"–")]}),{rh:8,fs:9});
+ session.heats.forEach((h,hi)=>{const r=ranking(hi);K.gap(3);K.section(h.name);
+  const cols=[{h:"Pos",w:8,al:"c"},{h:"N°",w:8,al:"c"},{h:"Atleta",w:hasN?30:12},...cr.map(c=>({h:c.n,w:Math.max(11,Math.min(18,(180-60)/cr.length)),al:"c"})),{h:"Totale",w:12,al:"c",b:true}];
+  let pos=0,prev=null;const rows=r.map((x,i)=>{if(prev===null||x.sum!==prev){pos=i+1;prev=x.sum}const bg=x.c?PKbg(pos):null;return{c:[x.c?pos+"°":"–",x.n,athName("camp",x.n),...cr.map(c=>x.c?x.s[c.k]:"–"),x.c?x.sum:"–"],bg:bg||undefined,b:!!bg&&pos<=3}});
+  K.table(cols,rows,{rh:7});
+  if(!vs.length){K.para("Nessun voto ricevuto.",9,true);return}
+  K.sub("Voti di ogni giudice  ("+cr.map(c=>c.n).join(" · ")+")");
+  const jw=Math.max(9,Math.min(26,(K.CW-(hasN?44:14))/vs.length*1)),mc=[{h:"N°",w:8,al:"c"},...(hasN?[{h:"Atleta",w:30}]:[]),...vs.map(v=>({h:v.name||"?",w:jw,al:"c"}))];
+  K.table(mc,h.numbers.map(n=>({c:[n,...(hasN?[athName("camp",n)]:[]),...vs.map(v=>{const x=(v.scores||{})[hi+"-"+n];return crit().map(c=>x&&x[c.k]||"–").join("·")})]})),{rh:6.4,fs:8.5})});
+ if(!K.finish(("risultati-"+(session.raceName||"gara")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".pdf")){msg="Download non riuscito.";render()}}
 
 /* ====== PANNELLO GIUDICI (stato in tempo reale) ====== */
 let jpOpen=false,selJ="";
@@ -273,11 +320,12 @@ function pickPhoto(cid){const inp=document.createElement("input");inp.type="file
 function pubLink(h){return location.href.split("#")[0]+h}
 function copyBtn(txt){const b=el("button",{class:"sec sm"},"Copia");b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(txt);b.textContent="Copiato ✓"}catch(e){b.textContent="Tieni premuto il link"}});return b}
 function pubPdf(){if(!window.jspdf){return false}
- const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let y=20;const r=tallyOf(),rows=ranked(r.t);
- doc.setFontSize(20);doc.setFont("helvetica","bold");doc.text(cst.name||"Risultati contest",15,y);y+=9;
- doc.setFontSize(10);doc.setFont("helvetica","normal");doc.text("Data: "+today()+" - Voti totali: "+r.tot+" - Dispositivi: "+r.dev,15,y);y+=10;
- rows.forEach((x,i)=>{if(y>280){doc.addPage();y=20}doc.setFontSize(12);doc.text((i+1)+".  "+x.name,15,y);doc.text(String(x.n)+" voti",150,y);y+=7});
- try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="contest-"+(slug(cst.name||"")||"risultati")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
+ const r=tallyOf(),rows=ranked(r.t),mx=Math.max(1,...rows.map(x=>x.n)),tot=rows.reduce((a,x)=>a+x.n,0)||1,K=pdfKit(cst.name||"Risultati contest","Televoto del pubblico · "+today()+" · "+r.tot+" voti · "+r.dev+" dispositivi",false);
+ K.section("Classifica");
+ let pos=0,prev=null;K.table([{h:"Pos",w:8,al:"c"},{h:"Concorrente",w:34},{h:"Voti",w:11,al:"c",b:true},{h:"%",w:9,al:"c"},{h:"",w:40}],rows.map((x,i)=>{if(prev===null||x.n!==prev){pos=i+1;prev=x.n}return{c:[pos+"°",x.name,x.n,Math.round(x.n/tot*100)+"%",{bar:x.n/mx}],bg:(x.n>0&&PKbg(pos))||undefined,b:x.n>0&&pos<=3}}),{rh:8,fs:10});
+ K.legend([[PKC.gold,"1° posto"],[PKC.silver,"2° posto"],[PKC.bronze,"3° posto"]]);
+ K.para("Ogni dispositivo poteva votare al massimo "+(cst.max||2)+" volte. La percentuale è calcolata sul totale dei voti espressi.",9,true);
+ return K.finish("contest-"+(slug(cst.name||"")||"risultati")+".pdf")}
 function pubAdmin(){const root=el("div",{});
  if(!cst||pform){const f=pform||(pform={name:cst?cst.name:"",names:cst?cst.cands.map(c=>c.name).join("\n"):"",max:String(cst?cst.max:2)});
   const nm=el("input",{placeholder:"Nome del contest",value:f.name,maxlength:"80"}),ta=el("textarea",{rows:"8",placeholder:"Un concorrente per riga"},f.names),mx=el("input",{type:"number",inputmode:"numeric",value:f.max});
@@ -325,6 +373,40 @@ async function restoreData(d){if(!d||d.v!==1)throw new Error("bad");const w=[];c
  add("event/main",d.ev);if(d.ath){add("ath/cat",d.ath.cat);add("ath/camp",d.ath.camp)}(d.cats||[]).forEach(c=>{const{id,...r}=c;add("cat/"+id,r)});(d.cvotes||[]).forEach(c=>{const{id,...r}=c;add("catvotes/"+id,r)});
  add("session/main",d.session);(d.votes||[]).forEach(c=>{const{id,...r}=c;add("votes/"+id,r)});add("contest/main",d.cst);(d.pubs||[]).forEach(c=>{const{id,...r}=c;add("pub/"+id,r)});
  for(let i=0;i<w.length;i+=400){const b=db.batch();w.slice(i,i+400).forEach(([p,x])=>b.set(db.doc(p),x));await b.commit()}return w.length}
+
+/* ====== SPAZIO E PULIZIA ====== */
+const SP={use:0,quota:0,warn:false},DAYS60=60*864e5,MB=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(n<1048576*10?1:0)+" MB";
+function dbBytes(){try{return JSON.stringify([ev,cats,cvotes,session,votes,cst,pubs,athDoc]).length}catch(e){return 0}}
+const spWarn=()=>dbBytes()>0.7*1073741824||(SP.quota>0&&SP.use/SP.quota>0.7);
+function refreshSpace(){if(!(navigator.storage&&navigator.storage.estimate))return;navigator.storage.estimate().then(e=>{SP.use=e.usage||0;SP.quota=e.quota||0;const w=spWarn();if(w!==SP.warn){SP.warn=w;render()}}).catch(()=>{})}
+function oldPlan(){const cut=Date.now()-DAYS60,refs=[],lab={cat:0,voti:0,pub:0,altro:0},ids=new Set(),oldEv=!!(ev&&ev.eid&&ev.eid<cut);
+ cats.forEach(c=>{const a=c.order>1e12?c.order:0;if(oldEv||(a&&a<cut)){ids.add(c.id);refs.push("cat/"+c.id);lab.cat++}});
+ cvotes.forEach(v=>{if(ids.has(v.cat)||(v.cat==="_j"&&v.t&&v.t<cut)){refs.push("catvotes/"+v.id);lab.voti++}});
+ if(oldEv){refs.push("event/main","ath/cat");lab.altro++}
+ const oldS=!!(session&&session.sid&&session.sid<cut);
+ votes.forEach(v=>{if(oldS||(v.t&&v.t<cut)){refs.push("votes/"+v.id);lab.voti++}});
+ if(oldS){refs.push("session/main","ath/camp");lab.altro++}
+ if(cst&&cst.eid&&cst.eid<cut){pubs.forEach(x=>{refs.push("pub/"+x.id);lab.pub++});refs.push("contest/main");lab.altro++}
+ let bk=[];try{bk=JSON.parse(localStorage.getItem("giuria_bk")||"[]")}catch(e){}
+ const oldBk=bk.filter(b=>Date.parse(b.t)<cut).length;return{refs,lab,oldBk,cut,total:refs.length+oldBk}}
+let spMsg="";
+function cleanBtn(pl){if(!pl.total)return el("p",{class:"mut"},"Non c’è niente di più vecchio di 2 mesi da eliminare.");
+ const b=el("button",{class:"full"},"Elimina i dati più vecchi di 2 mesi ("+pl.total+")");
+ arm(b,"clean","Tocca ancora: scarico un backup ed elimino "+pl.total+" elementi",async()=>{dlBackup();
+  try{for(let i=0;i<pl.refs.length;i+=400){const bt=db.batch();pl.refs.slice(i,i+400).forEach(r=>bt.delete(db.doc(r)));await bt.commit()}
+   try{const l=JSON.parse(localStorage.getItem("giuria_bk")||"[]").filter(x=>!(Date.parse(x.t)<pl.cut));localStorage.setItem("giuria_bk",JSON.stringify(l))}catch(e){}
+   spMsg="Eliminati "+pl.total+" elementi più vecchi di 2 mesi. Ho scaricato prima un backup."}catch(e){spMsg="Errore durante la pulizia: non tutto è stato eliminato."}refreshSpace();render()});
+ return b}
+function spaceMeters(){const d=dbBytes(),pd=Math.min(100,d/1073741824*100),pl=SP.quota?Math.min(100,SP.use/SP.quota*100):0;
+ return el("div",{},el("div",{class:"mut"},"Database: "+MB(d)+" di 1000 MB (piano gratuito)"),el("div",{class:"bar"},el("i",{style:"width:"+Math.max(1,pd)+"%"})),
+  SP.quota?el("div",{},el("div",{class:"mut"},"Memoria di questo dispositivo: "+MB(SP.use)+" di "+MB(SP.quota)),el("div",{class:"bar"},el("i",{style:"width:"+Math.max(1,pl)+"%"}))):null)}
+function spaceBanner(){if(!spWarn())return null;const pl=oldPlan();
+ return el("div",{class:"warn"},el("div",{},"Lo spazio si sta riempiendo."),el("div",{style:"font-weight:400;margin:6px 0"},"Puoi eliminare i dati più vecchi di 2 mesi: prima scarico un backup."),cleanBtn(pl),spMsg?el("p",{},spMsg):null)}
+function spaceCard(){const pl=oldPlan(),L=pl.lab;
+ return det("space",el("summary",{},"Spazio e pulizia"),spaceMeters(),
+  el("p",{class:"mut"},"Più vecchio di 2 mesi: "+(pl.total?(L.cat?L.cat+" categorie, ":"")+(L.voti?L.voti+" voti, ":"")+(L.pub?L.pub+" voti pubblico, ":"")+(L.altro?L.altro+" gare/contest, ":"")+(pl.oldBk?pl.oldBk+" backup":"")+".":"niente.")),
+  cleanBtn(pl),spMsg?el("p",{class:"mut"},spMsg):null)}
+
 let bkMsg="";
 function backupCard(){const lb=lastBackup();
  const f=el("input",{type:"file",accept:"application/json,.json",style:"display:none"});
@@ -347,7 +429,7 @@ function liteBtn(){const H=document.documentElement,on=H.classList.contains("lit
 function render(){autoJoin();let v;if(pubKind==="vote")v=pubView();else if(pubKind==="screen")v=classificaView();else if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminMode==="pub"?pubAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
  if(pubKind&&cst&&cst.theme&&cst.theme!=="vetro")document.documentElement.dataset.pt=cst.theme;else delete document.documentElement.dataset.pt;
  const pn=isAdmin?jpanel():null;app.classList.toggle("wide",!!pn);
- if(isAdmin&&v&&v.append&&!screenMode&&!pubKind){autoBackup();v.append(backupCard())}
+ if(isAdmin&&v&&v.append&&!screenMode&&!pubKind){autoBackup();v.append(spaceCard(),backupCard());if(v.prepend)v.prepend(logoEl(1));const sb=spaceBanner();if(sb&&v.prepend)v.prepend(sb)}
  if(!screenMode&&v&&v.append&&!(pubKind==="screen"))v.append(liteBtn())
  if(!isAdmin&&!screenMode&&!pubKind&&jMode&&v&&v.append)v.append(el("button",{class:"sec sm",style:"margin-top:18px",on:{click:()=>{try{localStorage.removeItem("giuria_join")}catch(e){}
   if(db&&uid)db.doc("catvotes/J-"+uid).delete().catch(()=>{});jMode=null;judge=null;jName="";jEid="";msg="";render()}}},"Cambia giudice / Esci"))
@@ -424,7 +506,7 @@ function loginView(){
  const go=async()=>{try{await auth.signInWithEmailAndPassword(em.value.trim(),pw.value);save("giuria_email",em.value.trim());msg="";startApp(true)}
   catch(e){const k=e&&e.code||"";msg=k.includes("operation-not-allowed")?"In Firebase attiva l’accesso Email/Password.":k.includes("network")?"Rete assente.":"Email o password errate.";app.replaceChildren(loginView())}};
  pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
- return el("div",{},el("h1",{},"Accesso admin"),el("div",{class:"card"},em,pw,el("button",{class:"full",on:{click:go}},"Accedi"),msg?el("p",{class:"err"},msg):null))}
+ return el("div",{},logoEl(),el("h1",{},"Accesso admin"),el("div",{class:"card"},em,pw,el("button",{class:"full",on:{click:go}},"Accedi"),msg?el("p",{class:"err"},msg):null))}
 function chips(cur,fn){return el("div",{class:"chips"},session.heats.map((h,i)=>el("button",{class:"chip"+(i===cur?" on":""),on:{click:()=>fn(i)}},h.name)))}
 
 let draft=null,focusH=null;
@@ -505,7 +587,7 @@ function judgeView(){
  root.append(el("p",{class:"mut"},(session.raceName?session.raceName+" · ":"")+new Date().toLocaleDateString("it-IT")),el("h1",{},heat.name),el("p",{class:"mut"},judge.name+(session.open?"":" · voti chiusi")));
  const fkey=(session.sid||"0")+"-"+h,isFin=(judge.fin||[]).includes(fkey),isLast=h>=session.heats.length-1;
  const complete=heat.numbers.every(n=>{const x=judge.scores[h+"-"+n]||{};return okS(x)});
- const sv=()=>track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores,fin:judge.fin||[]}));
+ const sv=()=>track(db.doc("votes/"+uid).set({name:judge.name,scores:judge.scores,fin:judge.fin||[],t:Date.now()}));
  if(isFin){
   const pr=session.prog&&session.prog.h===h?session.prog.n:0,of=session.judges||0;
   root.append(el("div",{class:"card done"},el("b",{},session.open?"Batteria completata ✓":"Gara conclusa. Grazie!"),
@@ -780,7 +862,7 @@ function watchCat(){if(!ev||!ev.active||watching===ev.active)return;watching=ev.
  unsubCat=db.doc("cat/"+ev.active).onSnapshot(s=>{jcat=s.exists?{id:s.id,...s.data()}:null;render()},()=>{})}
 function saveJ(c){return track(db.doc("catvotes/"+jmKey+"-"+uid).set({cat:c.id,r:c.cur,uid,name:jName,marks:jm.marks,places:jm.places,done:!!jm.done}))}
 function judgeEntry(){const code=el("input",{placeholder:"Codice gara",inputmode:"numeric"}),name=el("input",{placeholder:"Il tuo nome",value:load("giudice_nome")||""});
- return el("div",{},el("h1",{},"Giuria"),el("div",{class:"card"},code,name,el("button",{class:"full",on:{click:()=>{const c=code.value.trim();
+ return el("div",{},logoEl(),el("h1",{},"Giuria"),el("div",{class:"card"},code,name,el("button",{class:"full",on:{click:()=>{const c=code.value.trim();
   if(!name.value.trim()){msg="Inserisci il nome.";return render()}
   jName=name.value.trim().slice(0,40);save("giudice_nome",jName);
   if(session&&c===session.code){judge={name:jName,scores:(votes.find(v=>v.id===uid)||{}).scores||{},fin:(votes.find(v=>v.id===uid)||{}).fin||[]};jMode="camp";msg="";save("giuria_join",JSON.stringify({mode:"camp",id:String(session.sid||"0"),name:jName}));beat();return render()}
@@ -815,20 +897,28 @@ function catJudge(){
  if(msg)root.append(el("p",{class:"err"},msg));return root}
 
 function catPdf(list){
- if(!window.jspdf){msg="PDF non disponibile.";return render()}
- const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let y=18;
- const line=(t,sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal");for(const l of doc.splitTextToSize(String(t),180)){if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=sz*0.45+2}};
- const cols=[15,32,52,75],row=(a,b)=>{if(y>282){doc.addPage();y=18}doc.setFontSize(11);doc.setFont("helvetica",b?"bold":"normal");a.forEach((t,i)=>doc.text(String(t),cols[i],y));y+=6.5};
- line((ev&&ev.name)||"Risultati gara",20,1);line("Data: "+today(),10);
- list.forEach(c=>{y+=6;line(c.name,16,1);
-  c.rounds.forEach(r=>{if(r.type==="cross"&&r.closed){line(r.label,11,1);line("Passano ("+r.qualified.length+"): "+r.qualified.join(", "),10)}});
-  const fi=c.rounds.length-1,fr=c.rounds[fi];
-  if(c.done&&fr.type==="final"){y+=2;line("Finale",12,1);row(["Pos","N°","Somma","Atleta"],1);fr.result.forEach(x=>row([x.pos,x.n,x.sum,athName("cat",x.n)]));
-   const fv=cvotes.filter(v=>v.cat===c.id&&v.r===fi);y+=2;line("Dettaglio giudici",11,1);
-   fr.result.forEach(x=>line("N° "+x.n+(athName("cat",x.n)?" "+athName("cat",x.n):"")+": "+fv.map(v=>(v.name||"?")+" P"+((v.places||{})[x.n]||"-")).join(" | "),9))}
-  else line("Categoria non ancora conclusa.",10)});
- try{const u=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=u;a.download="risultati-"+(slug((ev&&ev.name)||"")||"gara")+(list.length===1?"-"+(slug(list[0].name)||"categoria"):"")+".pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){msg="Download non riuscito.";render();return false}}
-
+ if(!window.jspdf){msg="PDF non disponibile.";render();return false}
+ const one=list.length===1,fvs=c=>{const fi=c.rounds.length-1;return cvotes.filter(v=>v.cat===c.id&&v.r===fi).sort((a,b)=>(a.name||"").localeCompare(b.name||""))},maxJ=Math.max(0,...list.map(c=>fvs(c).length)),hasN=list.some(c=>c.numbers.some(n=>athName("cat",n)));
+ const K=pdfKit((ev&&ev.name)||"Risultati gara",(one?list[0].name+" · ":"")+today()+" · gara a categorie"+(one?"":" · "+list.length+" categorie"),maxJ>8);
+ K.section("Come si legge");
+ K.para("In finale ogni giudice assegna un piazzamento a tutti i finalisti. Si sommano i piazzamenti ricevuti: vince la somma più bassa. A parità di somma vince chi ha ricevuto più piazzamenti migliori. Nei turni eliminatori ogni giudice segna con una croce gli atleti che vuole far passare: passano quelli con più croci.",9.5);
+ K.legend([[PKC.gold,"1° posto"],[PKC.silver,"2° posto"],[PKC.bronze,"3° posto"],[PKC.ok,"passa il turno"]]);
+ if(!one){K.section("Podio di ogni categoria");
+  K.table([{h:"Categoria",w:34},{h:"1° posto",w:24},{h:"2° posto",w:24},{h:"3° posto",w:24}],list.map(c=>{const fr=c.rounds[c.rounds.length-1],ok=c.done&&fr.type==="final"&&fr.result;return[c.name,...[0,1,2].map(i=>ok?(fr.result[i]?PKnm("cat",fr.result[i].n):"–"):(i?"":"In corso"))]}),{rh:8,fs:9})}
+ list.forEach(c=>{K.gap(3);K.section(c.name);
+  const fi=c.rounds.length-1,fr=c.rounds[fi],fv=fvs(c);
+  if(c.done&&fr.type==="final"&&fr.result){
+   K.sub("Classifica finale");
+   K.table([{h:"Pos",w:8,al:"c"},{h:"N°",w:8,al:"c"},{h:"Atleta",w:hasN?32:10},{h:"Somma piazzamenti",w:18,al:"c",b:true}],fr.result.map(x=>({c:[x.pos+"°",x.n,athName("cat",x.n),x.sum],bg:PKbg(x.pos)||undefined,b:x.pos<=3})),{rh:7.4});
+   if(fv.length){K.sub("Piazzamento dato da ogni giudice");const jw=Math.max(9,Math.min(24,(K.CW-(hasN?58:34))/fv.length));
+    K.table([{h:"N°",w:8,al:"c"},...(hasN?[{h:"Atleta",w:30}]:[]),...fv.map(v=>({h:v.name||"?",w:jw,al:"c"})),{h:"Somma",w:12,al:"c",b:true}],fr.result.map(x=>({c:[x.n,...(hasN?[athName("cat",x.n)]:[]),...fv.map(v=>{const q=(v.places||{})[x.n];return q?q+"°":"–"}),x.sum]})),{rh:6.4,fs:8.5})}}
+  else K.para("Categoria non ancora conclusa"+(c.rounds[c.cur]?" · in corso: "+c.rounds[c.cur].label:"")+".",9.5,true);
+  c.rounds.forEach(r=>{if(r.type!=="cross"||!r.closed||!r.qualified)return;
+   K.sub(r.label+" · passano "+r.qualified.length+" su "+r.n);
+   const q=new Set(r.qualified.map(String)),cn=r.counts||{},nums=[...new Set(r.heats.flatMap(h=>h.nums))].sort((a,b)=>(cn[b]||0)-(cn[a]||0)||nsort(a,b));
+   K.grid(nums.map(n=>({t:n+(athName("cat",n)?" "+athName("cat",n):"")+"  ("+(cn[n]||0)+")",bg:q.has(String(n))?PKC.ok:PKC.no,b:q.has(String(n))})),hasN?3:5);
+   K.para("Tra parentesi il numero di croci ricevute da ogni atleta.",8,true)})});
+ const ok=K.finish("risultati-"+(slug((ev&&ev.name)||"")||"gara")+(one?"-"+(slug(list[0].name)||"categoria"):"")+".pdf");if(!ok){msg="Download non riuscito.";render()}return ok}
 
 /* ====== PROGRAMMA BATTERIE (PDF da stampare e appendere) ====== */
 const pz=t=>String(t==null?"":t).replace(/→/g,">").replace(/[–—]/g,"-").replace(/[’‘]/g,"'").replace(/[^\x20-\xFF]/g,"");
@@ -883,7 +973,7 @@ function startApp(admin){
    const ch=s.docChanges(),beatOnly=ch.length>0&&ch.every(x=>x.type==="modified"&&x.doc.id.startsWith("J-"));
    if(beatOnly)refreshPanel();else render();autoAdvance()},onErr);
   setInterval(()=>{refreshPanel();watchOff()},10000);
-  const hb=()=>{if(navigator.onLine)db.doc("presence/admin").set({t:Date.now()}).catch(()=>{})};hb();setInterval(hb,15000);
+  const hb=()=>{if(navigator.onLine)db.doc("presence/admin").set({t:Date.now()}).catch(()=>{})};hb();setInterval(hb,15000);refreshSpace();setInterval(refreshSpace,120000);
   keepAwake();document.addEventListener("visibilitychange",()=>{keepAwake();hb()});
   db.doc("config/admin").delete().catch(()=>{});
  }else{
