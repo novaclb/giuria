@@ -355,12 +355,13 @@ function av(c,cls){if(c.img)return el("img",{class:cls||"av",src:c.img,alt:c.nam
 function bars(list,total){const mx=Math.max(1,...list.map(x=>x.n)),top=list.length&&list[0].n>0?list[0].n:-1;
  return el("div",{},list.map(x=>el("div",{class:"bw"+(x.n===top?" lead":"")},el("div",{class:"rw"},av(x),el("div",{},el("div",{class:"row"},el("b",{},(np(x).num?np(x).num+" · ":"")+lab(x)),el("span",{},x.n+" ("+(total?Math.round(x.n/total*100):0)+"%)")),el("div",{class:"bar"},el("i",{style:"width:"+Math.round(x.n/mx*100)+"%"})))))))}
 function ranked(t){return(cst.cands||[]).map(c=>({...c,n:(t||{})[c.id]||0})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}
-async function castVote(){const id=pick,max=cst.max||2;if(!id||!cst.open||mine.includes(id)||mine.length>=max)return;
+function mineV(){const ok=new Set((cst&&cst.cands||[]).map(c=>c.id));return mine.filter(x=>ok.has(x))}
+async function castVote(){const mine=mineV(),id=pick,max=cst.max||2;if(!id||!cst.open||mine.includes(id)||mine.length>=max)return;
  pick="";pubErr="";const next=[...mine,id];mine=next;render();
  try{await db.doc("pub/"+uid).set({v:next})}catch(e){mine=mine.filter(x=>x!==id);pubErr="Voto non inviato: le votazioni potrebbero essere chiuse o manca la rete. Riprova.";render()}}
 function pubView(){const root=el("div",{class:"pv"});
  if(!cst){root.append(el("div",{class:"hero"},el("h1",{},"Votazioni"),el("p",{},"Nessun contest attivo al momento.")));return root}
- const max=cst.max||2,left=Math.max(0,max-mine.length),pips=el("div",{class:"pips"});for(let i=0;i<max;i++)pips.append(el("i",{class:"pip"+(i<left?" on":"")}));
+ const mine=mineV(),max=cst.max||2,left=Math.max(0,max-mine.length),pips=el("div",{class:"pips"});for(let i=0;i<max;i++)pips.append(el("i",{class:"pip"+(i<left?" on":"")}));
  root.append(el("div",{class:"hero"},el("h1",{},cst.name||"Vota"),el("p",{},!cst.open?(mine.length||cst.total?"Votazioni chiuse. Grazie per aver votato!":"Le votazioni non sono ancora aperte."):left?"Tocca chi vuoi votare":"Hai usato tutti i tuoi voti"),cst.open||!mine.length?pips:null,
   cst.open&&left?el("p",{style:"font-size:14px"},"Hai ancora "+left+(left===1?" voto":" voti")):null));
  if(mine.length&&(!left||!cst.open))root.append(el("div",{class:"thanks"},el("b",{},"Grazie per aver votato! 🎉"),el("p",{class:"mut"},"Hai votato: "+mine.map(id=>(cst.cands.find(c=>c.id===id)||{name:"?"}).name).join(" e ")),
@@ -405,7 +406,7 @@ function gridPos(n,W,H,top,bot,asp){const aw=W*.94,ah=H-top-bot;let b={w:0,c:1,r
 function toCenter(els,bw,bh,W,H){const n=els.length,tw=Math.min(H*.62*.72,W*.82/n/1.1),k=tw/bw,th=bh*k;
  els.forEach((d,i)=>{const x=W/2-(n*(tw*1.1)-tw*.1)/2+i*tw*1.1,y=H/2-th/2+H*.05;d.style.zIndex=5;d.style.transform="translate("+x+"px,"+y+"px) scale("+k+")"})}
 function runAnim(o){
- const S=mkStage(),st=S.st,lay=S.lay,W=innerWidth,H=innerHeight,spd=o.spd||window.__spd||1,list=o.list,N=list.length,tp=list[0].n,wins=list.filter(c=>c.n===tp),losers=list.filter(c=>c.n!==tp).reverse();
+ const S=mkStage(),st=S.st,lay=S.lay,W=innerWidth,H=innerHeight,spd=o.spd||window.__spd||1,list=o.list,N=list.length,kw=Math.max(1,Math.min(o.w||1,N-1)),cut=list[kw-1].n,wins=list.filter(c=>c.n>=cut),losers=list.filter(c=>c.n<cut).reverse(),WL=kw>1?"I VINCITORI!":WL;
  const A={id:o.id,stage:st,done:false,stop(){cancelAnimationFrame(raf);if(stopC)stopC()}};let raf=0,stopC=null,fx=false;
  const ttl=el("div",{class:"ttl"},""),prg=el("div",{class:"prg"});st.append(ttl,prg);
  const setT=x=>{if(ttl.textContent!==x)ttl.textContent=x},winFx=()=>{if(!fx){fx=true;S.sdk.style.opacity=0;const ry=el("div",{class:"rays"});lay.insertBefore(ry,lay.firstChild);setTimeout(()=>ry.classList.add("on"),30);st.append(el("div",{class:"flash"}));st.classList.add("shk");SFX.sting();stopC=confetti(S.cnf,8)}};
@@ -419,16 +420,16 @@ function runAnim(o){
   const ticks=[];let tt=.6,iv=.07;while(tt<28.4){ticks.push(tt);tt+=iv;iv*=1.045}
   const perm=list.map((_,i)=>i).sort(()=>Math.random()-.5),wi=list.indexOf(wins[0]);perm.splice(perm.indexOf(wi),1);perm.push(wi);
   const K=ticks.length,off=(((N-1)-(K-1))%N+N)%N;let ki=-1,locked=false;
-  step=t=>{setT(t<28.8?"Il vincitore è…":(wins.length>1?"PARI MERITO!":"VINCITORE!"));
+  step=t=>{setT(t<28.8?(kw>1?"I vincitori sono…":"Il vincitore è…"):WL);
    while(ki+1<K&&t>=ticks[ki+1]){SFX.tick(700+ki*(500/K));ki++;const c=list[perm[(ki+off)%N]],nf=cface(c);frame.replaceChild(nf,face);face=nf;frame.classList.remove("tk");void frame.offsetWidth;frame.classList.add("tk");bulbs.forEach((b,i)=>b.classList.toggle("on",(i+ki)%3===0))}
-   if(!locked&&t>=28.9){locked=true;frame.classList.add("win");bulbs.forEach(b=>b.classList.add("on"));winFx();if(wins.length>1){const nf=cface(wins[1]);setTimeout(()=>{},0)}}}
+   if(!locked&&t>=28.9){locked=true;frame.classList.add("win");bulbs.forEach(b=>b.classList.add("on"));winFx();if(wins.length>1){frame.style.display="none";const n=wins.length,tw=Math.min(H*.5*.72,W*.9/n/1.1),th=tw/.72,row=el("div",{style:"position:absolute;left:0;right:0;top:54%;display:flex;flex-wrap:wrap;gap:"+tw*.1+"px;justify-content:center;transform:translateY(-50%)"});wins.forEach(c=>{const d=el("div",{class:"fc win",style:"position:relative;width:"+tw+"px;height:"+th+"px;--cw:"+tw+"px;flex:none"});d.append(...cface(c).childNodes);row.append(d)});lay.append(row)}}}
  }else if(o.kind==="elim"){
   const g=gridPos(N,W,H,H*.17,H*.05,.72),hb=el("div",{class:"hbv"});st.insertBefore(hb,ttl);
   const tiles=list.map((c,i)=>{const d=el("div",{class:"tile",style:"width:"+g.w+"px;height:"+g.h+"px;--cw:"+g.w+"px;opacity:0;transform:translate("+g.pos[i].x+"px,"+g.pos[i].y+"px)"},cface(c));lay.append(d);return d});
   const m=losers.length,te=losers.map((c,k)=>4+23.2*Math.pow((k+1)/m,1.5));let ei=0,shown=false,cen=false,wn=false;
   step=t=>{if(!shown&&t>.2){shown=true;tiles.forEach((d,i)=>{d.style.transitionDelay=(i*.06/spd)+"s";d.style.opacity=1});setTimeout(()=>tiles.forEach(d=>d.style.transitionDelay="0s"),(N*.06+1)*1000/spd)}
    hb.style.setProperty("--hb",Math.max(.45,1.5-1.05*t/28)/spd+"s");
-   const left=N-ei;setT(t<3.6?"Chi conquisterà il pubblico?":t>=29.1?(wins.length>1?"PARI MERITO!":"VINCITORE!"):left<=2+(wins.length-1)&&t<27.8?"Restano in due…":"Chi resterà?");
+   const left=N-ei;setT(t<3.6?"Chi conquisterà il pubblico?":t>=29.1?WL:left<=wins.length+1&&t<27.8?(wins.length>1?"Ultimi nomi in gioco…":"Restano in due…"):"Chi resterà?");
    while(ei<m&&t>=te[ei]){const d=tiles[list.indexOf(losers[ei])];SFX.boom();d.classList.add("out");setTimeout(()=>d.classList.add("gone"),900/spd);ei++}
    if(!cen&&t>=27.9){cen=true;tiles.forEach((d,i)=>{if(!wins.includes(list[i]))d.classList.add("gone")});toCenter(wins.map(c=>tiles[list.indexOf(c)]),g.w,g.h,W,H)}
    if(!wn&&t>=29.1){wn=true;wins.forEach(c=>tiles[list.indexOf(c)].classList.add("win"));winFx()}}
@@ -440,7 +441,7 @@ function runAnim(o){
   const m=losers.length,fl=losers.map((c,k)=>({t:20.6+(m>1?k*(6.6/(m-1)):0),i:list.indexOf(c)}));
   let dealt=false,ti=0,fi=0,cen=false,wn=false;
   step=t=>{if(!dealt&&t>.2){dealt=true;cards.forEach((d,i)=>{d.style.transitionDelay=(i*.07/spd)+"s";d.style.opacity=1;put(i)});setTimeout(()=>cards.forEach(d=>d.style.transitionDelay="0s"),(N*.07+1)*1000/spd)}
-   setT(t<3?"Il momento della verità…":t<20.5?"Chi avrà conquistato il pubblico?":t<28.8?"Si scoprono le carte…":(wins.length>1?"PARI MERITO!":"VINCITORE!"));
+   setT(t<3?"Il momento della verità…":t<20.5?"Chi avrà conquistato il pubblico?":t<28.8?"Si scoprono le carte…":WL);
    while(ti<ticks.length&&t>=ticks[ti]){SFX.whoosh();const pairs=N>6?2:1;for(let q=0;q<pairs;q++){const a=Math.floor(Math.random()*N);let b=Math.floor(Math.random()*N);if(b===a)b=(a+1)%N;const x=slot[a];slot[a]=slot[b];slot[b]=x;put(a);put(b)}ti++}
    while(fi<fl.length&&t>=fl[fi].t){const d=cards[fl[fi].i];SFX.whoosh();d.querySelector(".cin").classList.add("f");setTimeout(()=>d.classList.add("gone"),1200/spd);fi++}
    if(!cen&&t>=27.8){cen=true;cards.forEach((d,i)=>{if(!wins.includes(list[i]))d.classList.add("gone")});toCenter(wins.map(c=>cards[list.indexOf(c)]),g.w,g.h,W,H)}
@@ -455,14 +456,14 @@ function runAnim(o){
  const t0=performance.now();
  const loop=now=>{const t=(now-t0)/1000*spd;fxl(t);step(Math.min(t,30.5));prg.style.width=Math.min(100,t/30*100)+"%";if(t>=30&&!A.done){A.done=true;if(o.onEnd)o.onEnd(A)}if(t<30.3)raf=requestAnimationFrame(loop)};
  raf=requestAnimationFrame(loop);return A}
-function finalEl(list,full){const tp=list[0].n||1,tot=list.reduce((a,c)=>a+c.n,0)||1,top=list[0].n,ws=list.filter(c=>c.n===top),rows=full?list:ws;
+function finalEl(list,full,kw){kw=Math.max(1,Math.min(kw||1,list.length-1));const tp=list[0].n||1,tot=list.reduce((a,c)=>a+c.n,0)||1,cut=list[kw-1].n,ws=list.filter(c=>c.n>=cut),rows=full?list:ws;
  const w=el("div",{class:"fin2"+(!full?" big":"")+(full&&list.length>9?" two":"")}),rw=el("div",{class:"rows"});let pos=0,prev=null;
- w.append(el("div",{class:"ttl2"},full?(ws.length>1?"Pari merito!":"Classifica finale"):(ws.length>1?"Pari merito!":"Il vincitore")));
+ w.append(el("div",{class:"ttl2"},full?(kw>1?"Classifica · in evidenza chi passa":ws.length>1?"Pari merito!":"Classifica finale"):(kw>1?"I vincitori":ws.length>1?"Pari merito!":"Il vincitore")));
  rows.forEach((c,i)=>{if(prev===null||c.n!==prev){pos=i+1;prev=c.n}
   const ph=c.img?el("img",{class:"ph",src:c.img,alt:""}):el("div",{class:"ph",style:"background:"+HUES[(c.name.length*7)%HUES.length]},(lab(c)||"?").charAt(0).toUpperCase());
-  rw.append(el("div",{class:"row2"+(c.n===top&&top>0?" w1":"")},el("b",{class:"rk"},pos+"°"),ph,el("span",{class:"rn"},(np(c).num?np(c).num+" · ":"")+lab(c)),full?el("div",{class:"rbar"},el("i",{style:"width:"+(c.n/tp*100)+"%"})):null,el("b",{class:"rv"},c.n+" · "+Math.round(c.n/tot*100)+"%")))});
+  rw.append(el("div",{class:"row2"+(c.n>=cut&&c.n>0?" w1":"")},el("b",{class:"rk"},pos+"°"),ph,el("span",{class:"rn"},(np(c).num?np(c).num+" · ":"")+lab(c)),full?el("div",{class:"rbar"},el("i",{style:"width:"+(c.n/tp*100)+"%"})):null,el("b",{class:"rv"},c.n+" · "+Math.round(c.n/tot*100)+"%")))});
  w.append(rw);return w}
-function showFinal(st,list,full){st.querySelectorAll(".lay2,.cnf,.prg,.hbv,.ttl").forEach(x=>x.remove());st.append(finalEl(list,full))}
+function showFinal(st,list,full,kw){st.querySelectorAll(".lay2,.cnf,.prg,.hbv,.ttl,.cdn,.snd,.sw,.rays").forEach(x=>x.remove());st.append(finalEl(list,full,kw))}
 function waitScreen(){const S=mkStage();S.lay.append(el("div",{class:"wt"},el("div",{class:"wn"},cst.name||"Contest"),el("div",{class:"ws"},cst.open?"Votazioni aperte":"Votazioni chiuse"),
  cst.open?el("div",{class:"ws2"},(cst.total||0)+((cst.total||0)===1?" voto":" voti")+" finora"):el("div",{class:"ws2 pl"},"Il risultato tra pochissimo…")));return S.st}
 function rvList(rv){return(rv.o||[]).map(id=>{const c=(cst.cands||[]).find(x=>x.id===id);return c?{...c,n:(rv.n||{})[id]||0}:null}).filter(Boolean)}
@@ -473,26 +474,31 @@ function classificaView(){
  if(ANIM&&ANIM.id===rv.id)return ANIM.A.stage;
  if(ANIM){ANIM.A.stop();ANIM=null}
  const list=rvList(rv);if(list.length<2){return waitScreen()}
- if(rvSeen===rv.id||(first&&Date.now()-rv.id>8000)){rvSeen=rv.id;const S=mkStage();showFinal(S.st,list,rv.full!==false);return S.st}
+ if(rvSeen===rv.id||(first&&Date.now()-rv.id>8000)){rvSeen=rv.id;const S=mkStage();showFinal(S.st,list,rv.full!==false,rv.w);return S.st}
  rvSeen=rv.id;
- const A=runAnim({id:rv.id,kind:rv.k||"carte",list,onEnd:a=>{setTimeout(()=>{if(ANIM&&ANIM.id===rv.id)showFinal(a.stage,list,rv.full!==false)},rv.full!==false?4500:2500)}});
+ const A=runAnim({id:rv.id,kind:rv.k||"carte",w:rv.w,list,onEnd:a=>{setTimeout(()=>{if(ANIM&&ANIM.id===rv.id)showFinal(a.stage,list,rv.full!==false,rv.w)},rv.full!==false?4500:2500)}});
  ANIM={id:rv.id,A};return A.stage}
 function previewAnim(kind){SFX.on=cst.snd!==false;SFX.g();const L=[...cst.cands].sort(()=>Math.random()-.5).map((c,i,a)=>({...c,n:(a.length-i)*7})),ov=el("div",{});
- const H=document.documentElement,wasL=H.classList.contains("lite");H.classList.remove("lite");const A=runAnim({id:"pv",kind,list:L,spd:3});A.stage.style.zIndex=99998;
+ const H=document.documentElement,wasL=H.classList.contains("lite");H.classList.remove("lite");const A=runAnim({id:"pv",kind,w:cst.win||1,list:L,spd:3});A.stage.style.zIndex=99998;
  const x=el("button",{class:"pvx",on:{click:()=>{A.stop();ov.remove();A.stage.remove();if(wasL)H.classList.add("lite")}}},"✕ Chiudi anteprima");ov.append(el("div",{class:"pvl"},"ANTEPRIMA veloce · i dati sono finti"),x);document.body.append(A.stage,ov)}
 function startReveal(){const r=tallyOf(),rk=ranked(r.t),n={};rk.forEach(c=>{n[c.id]=c.n});
- db.doc("contest/main").update({rv:{id:Date.now(),k:cst.anim||"carte",o:rk.map(c=>c.id),n,full:cst.full!==false}}).catch(()=>{msg="Non sono riuscito ad avviare l’animazione.";render()})}
+ db.doc("contest/main").update({rv:{id:Date.now(),k:cst.anim||"carte",o:rk.map(c=>c.id),n,w:cst.win||1,full:cst.full!==false}}).catch(()=>{msg="Non sono riuscito ad avviare l’animazione.";render()})}
 function pickBg(){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";
  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
   im.onload=async()=>{let out="";for(const[mw,q]of[[1600,.74],[1400,.6],[1100,.55],[900,.5]]){const w=Math.min(mw,im.width),h=Math.round(im.height*w/im.width),cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(im,0,0,w,h);out=cv.toDataURL("image/jpeg",q);if(out.length<850000)break}
    URL.revokeObjectURL(u);if(out.length>=900000){msg="Immagine troppo pesante: provane una più piccola.";return render()}
    try{await db.doc("contest/bg").set({img:out,dim:cbg&&cbg.dim!=null?cbg.dim:.35});msg=""}catch(e){msg="Sfondo non salvato."}render()};
   im.onerror=()=>{msg="Immagine non leggibile.";render()};im.src=u};inp.click()}
+function rstBtn(){const b=el("button",{class:"full sec"},"Nuova votazione: azzera i voti");
+ arm(b,"pubrst","Tocca ancora: cancello i voti e riparto da zero",async()=>{try{const st=Date.now().toString(36),cands=cst.cands.map((c,i)=>({...c,id:"c"+st+i}));
+  await db.doc("contest/main").update({cands,cids:cands.map(c=>c.id),tally:{},total:0,devices:0,open:false,show:false,rv:null});
+  for(const x of pubs)await db.doc("pub/"+x.id).delete().catch(()=>{});msg=""}catch(e){msg="Non sono riuscito ad azzerare."}render()});return b}
 function tvAdmin(){const cur=cst.anim||"carte",rv=cst.rv&&cst.rv.id,box=el("div",{});
  box.append(el("div",{class:"card"},el("b",{},"Schermo TV · risultati con animazione"),
   el("p",{class:"mut"},"Sullo schermo TV i risultati restano nascosti. Quando vuoi tu, parte l’animazione di 30 secondi e poi compare il vincitore."),
   el("div",{class:"anm"},ANIMS.map(a=>el("div",{class:"a"+(cur===a[0]?" on":"")},el("div",{style:"flex:1"},el("b",{},a[1]+(cur===a[0]?" ✓":"")),el("span",{class:"mut"},a[2])),
    el("button",{class:"sec sm",on:{click:()=>previewAnim(a[0])}},"Anteprima"),el("button",{class:cur===a[0]?"sm":"sec sm",on:{click:()=>db.doc("contest/main").update({anim:a[0]})}},cur===a[0]?"Scelta":"Scegli")))),
+  el("div",{class:"row",style:"margin-top:10px"},el("span",{},"Vincitori / passano il turno: "),el("button",{class:"sec sm",on:{click:()=>db.doc("contest/main").update({win:Math.max(1,(cst.win||1)-1)})}},"−"),el("b",{style:"min-width:28px;text-align:center"},String(cst.win||1)),el("button",{class:"sec sm",on:{click:()=>db.doc("contest/main").update({win:Math.min(cst.cands.length-1,(cst.win||1)+1)})}},"+")),
   el("button",{class:"full sec",style:"margin-top:10px",on:{click:()=>db.doc("contest/main").update({full:cst.full===false})}},cst.full===false?"Dopo l’animazione: solo il vincitore":"Dopo l’animazione: vincitore e classifica completa"),
   el("button",{class:"full sec",style:"margin-top:8px",on:{click:()=>db.doc("contest/main").update({snd:cst.snd===false})}},cst.snd===false?"Audio: spento (tocca per accendere)":"Audio: acceso (tocca per spegnere)"),
   cst.open?el("p",{class:"err"},"Chiudi prima le votazioni per mostrare i risultati."):null));
@@ -522,20 +528,20 @@ function pubPdf(){if(!window.jspdf){return false}
  K.para("Ogni dispositivo poteva votare al massimo "+(cst.max||2)+" volte. La percentuale è calcolata sul totale dei voti espressi.",9,true);
  return K.finish("contest-"+(slug(cst.name||"")||"risultati")+".pdf")}
 function pubAdmin(){const root=el("div",{});
- if(!cst||pform){const f=pform||(pform={name:cst?cst.name:"",names:cst?cst.cands.map(c=>c.name).join("\n"):"",max:String(cst?cst.max:2)});
-  const nm=el("input",{placeholder:"Nome del contest",value:f.name,maxlength:"80"}),ta=el("textarea",{rows:"8",placeholder:"Un concorrente per riga"},f.names),mx=el("input",{type:"number",inputmode:"numeric",value:f.max});
+ if(!cst||pform){const f=pform||(pform={name:cst?cst.name:"",names:cst?cst.cands.map(c=>c.name).join("\n"):"",max:String(cst?cst.max:2),win:String(cst&&cst.win||1)});
+  const nm=el("input",{placeholder:"Nome del contest",value:f.name,maxlength:"80"}),ta=el("textarea",{rows:"8",placeholder:"Un concorrente per riga"},f.names),mx=el("input",{type:"number",inputmode:"numeric",value:f.max}),wn=el("input",{type:"number",inputmode:"numeric",value:f.win});wn.addEventListener("input",()=>{f.win=wn.value});
   nm.addEventListener("input",()=>{f.name=nm.value});ta.addEventListener("input",()=>{f.names=ta.value});mx.addEventListener("input",()=>{f.max=mx.value});
-  root.append(el("h1",{},cst?"Modifica contest":"Nuovo contest del pubblico"),el("div",{class:"card"},nm,el("div",{class:"mut",style:"margin-top:8px"},"Concorrenti (uno per riga)"),ta,el("div",{class:"row"},el("span",{class:"mut"},"Voti per dispositivo"),mx),
+  root.append(el("h1",{},cst?"Modifica contest":"Nuovo contest del pubblico"),el("div",{class:"card"},nm,el("div",{class:"mut",style:"margin-top:8px"},"Concorrenti (uno per riga)"),ta,el("div",{class:"row"},el("span",{class:"mut"},"Voti per dispositivo"),mx),el("div",{class:"row"},el("span",{class:"mut"},"Vincitori / passano il turno"),wn),
    el("button",{class:"full",on:{click:async()=>{const names=[...new Set(f.names.split("\n").map(x=>x.trim().slice(0,40)).filter(Boolean))];
     if(names.length<2){msg="Inserisci almeno 2 concorrenti.";return render()}
-    const old=cst?cst.cands:[];let k=old.reduce((m,c)=>Math.max(m,+c.id.slice(1)||0),0);const cands=names.map(n=>old.find(c=>c.name===n)||{id:"c"+(++k),name:n});
-    try{await db.doc("contest/main").set({...(cst?{}:{open:false,show:false,tally:{},total:0,devices:0,eid:Date.now()}),name:f.name.trim(),cands,cids:cands.map(c=>c.id),max:Math.max(1,Math.min(10,parseInt(f.max)||2))},{merge:true});pform=null;msg=""}catch(e){msg="Errore nel salvataggio."}render()}}},"Salva"),
+    const old=cst?cst.cands:[];const stamp=Date.now().toString(36);const cands=names.map((n,i)=>old.find(c=>c.name===n)||{id:"c"+stamp+i,name:n});
+    try{await db.doc("contest/main").set({...(cst?{}:{open:false,show:false,tally:{},total:0,devices:0,eid:Date.now()}),name:f.name.trim(),cands,cids:cands.map(c=>c.id),max:Math.max(1,Math.min(10,parseInt(f.max)||2)),win:Math.max(1,Math.min(names.length-1,parseInt(f.win)||1))},{merge:true});pform=null;msg=""}catch(e){msg="Errore nel salvataggio."}render()}}},"Salva"),
    cst?el("button",{class:"full sec",on:{click:()=>{pform=null;msg="";render()}}},"Annulla"):null,msg?el("p",{class:"err"},msg):null));return root}
  const r=tallyOf();
  root.append(el("h1",{},cst.name||"Contest"),el("p",{class:"mut"},r.tot+(r.tot===1?" voto":" voti")+" · "+r.dev+(r.dev===1?" dispositivo":" dispositivi")+" · "+(cst.max||2)+" voti ciascuno"));
  root.append(el("div",{class:"card"},el("button",{class:"full"+(cst.open?" sec":""),on:{click:()=>db.doc("contest/main").update({open:!cst.open})}},cst.open?"Chiudi le votazioni":"Apri le votazioni"),
   el("p",{class:"mut"},cst.open?"Votazioni aperte: il pubblico può votare.":"Votazioni chiuse: nessuno può votare."),
-  el("button",{class:"full sec",on:{click:()=>db.doc("contest/main").update({show:!cst.show})}},cst.show?"Nascondi la classifica al pubblico":"Mostra la classifica al pubblico")));
+  el("button",{class:"full sec",on:{click:()=>db.doc("contest/main").update({show:!cst.show})}},cst.show?"Nascondi la classifica al pubblico":"Mostra la classifica al pubblico"),rstBtn()));
  root.append(el("div",{class:"card"},el("div",{class:"mut"},"Link per il pubblico (social)"),el("div",{class:"row"},el("code",{style:"word-break:break-all"},pubLink("#pubblico")),copyBtn(pubLink("#pubblico"))),
   el("div",{class:"mut",style:"margin-top:10px"},"Link per lo schermo TV (risultati con animazione)"),el("div",{class:"row"},el("code",{style:"word-break:break-all"},pubLink("#classifica")),copyBtn(pubLink("#classifica")))));
  root.append(tvAdmin());
