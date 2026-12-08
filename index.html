@@ -24,7 +24,7 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:20px 0 8px}
 .cdc .fb,.cdc .ff{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .cdc .fb{border-radius:1.2vmin;background:linear-gradient(145deg,#2f2368,#0c0820);border:.35vmin solid var(--gl,#f2b94b);box-shadow:0 1vmin 3vmin rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
 .cdc .fb::after{content:"?";font-weight:800;font-size:calc(var(--cw)*.55);color:var(--gl,#f2b94b);text-shadow:0 0 2vmin var(--gl,#f2b94b)}
-.cdc .ff{transform:rotateY(180deg)}.cdc.gone,.etl.gone{opacity:0!important;pointer-events:none}
+.cdc .ff{transform:rotateY(180deg)}.cdc.dim{filter:brightness(.2) blur(1.5px)}.cdc.gone,.etl.gone{opacity:0!important;pointer-events:none}
 .fc{position:absolute;inset:0;border-radius:1.2vmin;overflow:hidden;background:#1a1330;border:.35vmin solid #fff;box-shadow:0 1vmin 3vmin rgba(0,0,0,.55)}
 .fc img,.fc .ph2{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fc .ph2{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cw)*.55)}
@@ -499,9 +499,9 @@ function runAnim(o){
   const m=losers.length,fl=losers.map((c,k)=>({t:20.6+(m>1?k*(6.6/(m-1)):0),i:list.indexOf(c)}));
   let dealt=false,ti=0,fi=0,cen=false,wn=false;
   step=t=>{if(!dealt&&t>.2){dealt=true;cards.forEach((d,i)=>{d.style.transitionDelay=(i*.07/spd)+"s";d.style.opacity=1;put(i)});setTimeout(()=>cards.forEach(d=>d.style.transitionDelay="0s"),(N*.07+1)*1000/spd)}
-   setT(t<3?"Il momento della verità…":t<20.5?TX.b:t<28.8?"Si scoprono le carte…":WL);
+   setT(t<3?"Il momento della verità…":t<20.5?TX.b:t<28.8?"Restano le ultime carte…":WL);
    while(ti<ticks.length&&t>=ticks[ti]){SFX.whoosh();const pairs=N>6?2:1;for(let q=0;q<pairs;q++){const a=Math.floor(Math.random()*N);let b=Math.floor(Math.random()*N);if(b===a)b=(a+1)%N;const x=slot[a];slot[a]=slot[b];slot[b]=x;put(a);put(b)}ti++}
-   while(fi<fl.length&&t>=fl[fi].t){const d=cards[fl[fi].i];SFX.whoosh();d.querySelector(".cin").classList.add("f");setTimeout(()=>d.classList.add("gone"),1200/spd);fi++}
+   while(fi<fl.length&&t>=fl[fi].t){const d=cards[fl[fi].i];SFX.whoosh();d.classList.add("dim");setTimeout(()=>d.classList.add("gone"),900/spd);fi++}
    if(!cen&&t>=27.8){cen=true;cards.forEach((d,i)=>{if(!wins.includes(list[i]))d.classList.add("gone")});toCenter(wins.map(c=>cards[list.indexOf(c)]),g.w,g.h,W,H)}
    if(!wn&&t>=29){wn=true;wins.forEach(c=>{const d=cards[list.indexOf(c)];d.classList.add("win");d.querySelector(".cin").classList.add("f")});winFx()}}}
  st.append(el("div",{class:"fin0"}));const cdn=el("div",{class:"cdn"}),snd=el("div",{class:"snd"},"🔇 Premi un tasto per attivare l’audio");st.append(cdn,snd);
