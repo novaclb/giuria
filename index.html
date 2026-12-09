@@ -242,7 +242,7 @@ html.lite:not([data-pt]) .card,html.lite:not([data-pt]) .jp,html.lite:not([data-
 html.lite:not([data-pt]) .hero{background:rgba(255,255,255,.16)}html.lite:not([data-pt]) .sheet{background:#3a1d16}
 .lxst{font-size:13px;font-weight:700;color:var(--mut)}.lxst.on{color:var(--ok)}.lxerr{color:#ff6b6b;font-weight:600}
 .lxbo{background:#444;color:#fff}.lxbo.on{background:#e5484d}
-.lxsw{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}.lxc{display:flex;flex-direction:column;align-items:center;width:76px;gap:6px}.lxb{width:54px;height:54px;border-radius:50%;background:#282828;border:2px solid rgba(255,255,255,.25);transition:none}
+.lxwarn{background:rgba(255,170,0,.18);border-radius:12px;padding:10px;font-weight:600}.lxq{outline:2px solid var(--acc)}.lxtiles{display:grid;gap:10px;margin-top:10px}.lxtiles button{padding:18px;font-size:17px}.lxh{display:flex;align-items:center;gap:12px}.lxh .mut{margin-left:auto}.lxb.sm{width:30px;height:30px;flex:none}.lxsw{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}.lxc{display:flex;flex-direction:column;align-items:center;width:76px;gap:6px}.lxb{width:54px;height:54px;border-radius:50%;background:#282828;border:2px solid rgba(255,255,255,.25);transition:none}
 .lxd,.lxfx{background:var(--card);border-radius:14px;padding:10px 14px;margin:10px 0}.lxd>summary,.lxfx>summary{font-weight:700;cursor:pointer;padding:4px 0}
 .lxl{display:flex;align-items:center;gap:10px;margin:8px 0}.lxl>span:first-child{min-width:64px;font-size:14px}.lxr{flex:1;margin:0;padding:0;height:34px}
 .lxcol{width:64px;height:40px;padding:2px;margin:0}.lxf{border-bottom:1px solid rgba(128,128,128,.25);padding:6px 0}
@@ -1374,27 +1374,31 @@ function lxSl(v,on,mx){const s=el("input",{type:"range",min:0,max:mx||100,value:
 function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lxRoot;R.replaceChildren();
  const on=!!LXS.port,run=LXS.run;
  R.append(el("div",{class:"card"},el("div",{class:"row"},el("b",{},"Luci DMX"),el("span",{class:"lxst"+(on?" on":"")},on?"● Collegato al cavo":"○ Solo simulatore")),
-  el("p",{class:"mut"},on?"Le luci reali ricevono i comandi da questa pagina. Tieni questa scheda aperta e in primo piano.":"Collega il cavo USB-XLR, premi il pulsante e scegli il dispositivo. Intanto puoi provare tutto nel simulatore qui sotto."),
+  el("p",{class:"mut"},on?"Le luci vere ricevono i comandi da questa pagina. Tieni questa scheda aperta.":"Per ora vedi le luci solo sullo schermo (prova). Per accendere quelle vere: collega il cavo al computer e premi «Collega cavo USB»."),
+  !("serial" in navigator)?el("p",{class:"lxwarn"},"⚠ Questo telefono/browser non può comandare il cavo USB. Per le luci vere apri Zenit su un computer con Chrome o Edge. Qui puoi creare scene ed effetti e provarli.")  :null,
   LXS.err?el("p",{class:"lxerr"},LXS.err):null,
   el("div",{class:"row"},on?el("button",{class:"sec",on:{click:lxDisc}},"Scollega"):el("button",{on:{click:lxConnect}},"Collega cavo USB"),
    el("button",{class:LXS.bo?"lxbo on":"lxbo",on:{click:()=>{LXS.bo=!LXS.bo;lxUi()}}},LXS.bo?"BLACKOUT attivo – tocca per riaccendere":"BLACKOUT")),
   run?el("div",{class:"row",style:"margin-top:10px"},el("span",{},"In corso: "+(run.nm||"programma")),el("button",{class:"sec sm",on:{click:lxStop}},"Ferma")):null,
   el("p",{class:"mut",id:"lxfps",style:"margin:6px 0 0;font-size:12px"},on?"":"simulatore")));
- const sw=el("div",{class:"lxsw"});LX.fx.forEach(f=>{const b=el("div",{class:"lxb"});LXS.sw[f.id]=b;sw.append(el("div",{class:"lxc"},b,el("small",{},f.name)))});
- R.append(el("div",{class:"card"},el("b",{},"Anteprima luci"),LX.fx.length?sw:el("p",{class:"mut"},"Nessuna luce ancora: aggiungila nella sezione «Le mie luci».")));
+ if(!LX.fx.length){const q=el("div",{class:"card lxq"},el("b",{},"Iniziamo: che luci hai?"),el("p",{class:"mut"},"Tocca il tipo di luce e quante ne hai. Le metto in fila sui canali; poi puoi correggere il numero del canale in modo che sia uguale a quello impostato sulla centralina."));
+  const n=el("input",{type:"number",min:1,max:32,value:1,style:"width:80px"});
+  const add=t=>{const c=Math.max(1,Math.min(32,+n.value||1)),T=LXT.find(x=>x.k===t),nm={dim:"Luce studio",rgbd:"PAR LED",mh:"Testa mobile"}[t];for(let i=0;i<c;i++)LX.fx.push({id:lxId(),name:nm+(c>1?" "+(i+1):""),addr:lxNext(),ch:T.r.map(r=>({r,d:0}))});LXS.open.fx=true;lxSave();lxUi()};
+  q.append(el("div",{class:"lxl"},el("span",{},"Quante?"),n),el("div",{class:"lxtiles"},
+   el("button",{on:{click:()=>add("dim")}},"💡 Luce da studio"),el("button",{on:{click:()=>add("rgbd")}},"🔴 PAR LED"),el("button",{on:{click:()=>add("mh")}},"🎯 Testa mobile")));
+  R.append(q);return R}
  /* manuale */
  const man=el("div",{});LX.fx.forEach(f=>{const m=LXS.man[f.id]||(LXS.man[f.id]={i:0,c:[1,1,1]}),has=r=>f.ch.some(x=>x.r===r),rgb=has("r")||has("g")||has("b");
-  const row=el("div",{class:"lxf"},el("div",{class:"row"},el("b",{},f.name),el("span",{class:"mut"},"canale "+f.addr)),
+  const row=el("div",{class:"lxf"},(()=>{const b=el("div",{class:"lxb sm"});LXS.sw[f.id]=b;return el("div",{class:"lxh"},b,el("b",{},f.name),el("span",{class:"mut"},"canale "+f.addr))})(),
    el("div",{class:"lxl"},el("span",{},"Luce"),lxSl(Math.round(m.i*100),v=>{m.i=v/100;LXS.run=null})));
   if(rgb){const c=el("input",{type:"color",value:lxToHex(m.c),class:"lxcol"});c.addEventListener("input",()=>{m.c=lxHex(c.value)});row.append(el("div",{class:"lxl"},el("span",{},"Colore"),c))}
   man.append(row)});
  man.append(el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>{LX.fx.forEach(f=>{LXS.man[f.id]={i:1,c:[1,1,1]}});LXS.run=null;lxUi()}}},"Tutte al massimo"),el("button",{class:"sec sm",on:{click:()=>{LXS.man={};LXS.run=null;lxUi()}}},"Tutte spente")));
- R.append(lxSec("man","Controllo manuale",LX.fx.length?man:el("p",{class:"mut"},"Aggiungi prima le luci."),true));
+ if(LX.fx.length)R.append(lxSec("man","💡 Accendi le luci",man,true));
  /* canali singoli */
  const rw=el("div",{});const pg=LXS.page,st=el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>{LXS.page=Math.max(0,pg-1);lxUi()}}},"◀"),el("span",{},"Canali "+(pg*8+1)+" – "+(pg*8+8)),el("button",{class:"sec sm",on:{click:()=>{LXS.page=Math.min(63,pg+1);lxUi()}}},"▶"));rw.append(st);
  for(let k=pg*8+1;k<=pg*8+8;k++){const v=LXS.raw[k]||0,lab=el("b",{},String(v));const s=el("input",{type:"range",min:0,max:255,value:v,class:"lxr"});s.addEventListener("input",()=>{const x=+s.value;if(x)LXS.raw[k]=x;else delete LXS.raw[k];lab.textContent=x});rw.append(el("div",{class:"lxl"},el("span",{},"CH "+k),s,lab))}
  rw.append(el("div",{class:"row"},el("p",{class:"mut",style:"margin:0"},"Forzano il canale a quel valore (utile per provare una testa mobile)."),el("button",{class:"sec sm",on:{click:()=>{LXS.raw={};lxUi()}}},"Azzera")));
- R.append(lxSec("raw","Canali singoli (1, 2, 3…)",rw,false));
  /* patch */
  const pt=el("div",{});LX.fx.forEach((f,ix)=>{const fo=el("details",{class:"lxfx"},el("summary",{},f.name+" · canale "+f.addr+(f.ch.length>1?"–"+(f.addr+f.ch.length-1):"")));
   const nm=el("input",{value:f.name,placeholder:"Nome"});nm.addEventListener("change",()=>{f.name=nm.value.trim()||"Luce";lxSave();lxUi()});
@@ -1409,19 +1413,19 @@ function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lx
  const ts=el("select",{});LXT.forEach(t=>ts.append(el("option",{value:t.k},t.n)));const tn=el("input",{placeholder:"Nome (es. PAR sinistra)"}),ta=el("input",{type:"number",min:1,max:512,value:lxNext()});
  pt.append(el("div",{class:"lxadd"},el("b",{},"Aggiungi luce"),ts,tn,el("label",{class:"mut"},"Primo canale"),ta,el("button",{on:{click:()=>{const t=LXT.find(x=>x.k===ts.value);LX.fx.push({id:lxId(),name:tn.value.trim()||t.n.split(" (")[0].split(" –")[0],addr:Math.max(1,Math.min(512,+ta.value||1)),ch:t.r.map(r=>({r,d:0}))});LXS.open.fx=true;lxSave();lxUi()}}},"Aggiungi")));
  pt.append(el("p",{class:"mut"},"Inserisci le luci con gli stessi indirizzi che hai già impostato sulla centralina. Per le teste mobili apri la luce e scegli cosa fa ogni canale (dal manuale della testa)."));
- R.append(lxSec("fx","Le mie luci (patch)",pt,!LX.fx.length));
+ R.append(lxSec("fx","⚙ Le mie luci e i canali",pt,!LX.fx.length));
  /* scene */
  const sc=el("div",{}),sn=el("input",{placeholder:"Nome scena (es. Entrata)"});
  LX.sc.forEach((s,ix)=>sc.append(el("div",{class:"row lxit"},el("b",{},s.name),el("span",{},el("button",{class:"sm",on:{click:()=>{LX.fx.forEach(f=>{const v=s.v[f.id];LXS.man[f.id]=v?{i:v.i,c:v.c.slice()}:{i:0,c:[1,1,1]}});LXS.run=null;LXS.bo=false;lxUi()}}},"Richiama")," ",lxDel("✕",()=>{LX.sc.splice(ix,1);lxSave();lxUi()})))));
  sc.append(el("div",{class:"lxadd"},sn,el("button",{on:{click:()=>{const v={};LX.fx.forEach(f=>{const m=LXS.man[f.id]||{i:0,c:[1,1,1]};v[f.id]={i:m.i,c:m.c.slice()}});LX.sc.push({id:lxId(),name:sn.value.trim()||"Scena "+(LX.sc.length+1),v});lxSave();lxUi()}}},"Salva stato attuale come scena")));
- R.append(lxSec("sc","Scene (salva e richiama)",sc,false));
+ R.append(lxSec("sc","🎬 Scene (salva un look e richiamalo)",sc,false));
  /* animazioni */
  const an=el("div",{}),ac=el("div",{class:"chips wrap"});Object.entries(LXA).forEach(([k,a])=>ac.append(el("button",{class:"chip"+(LX.an.k===k?" on":""),on:{click:()=>{LX.an.k=k;lxSave();lxUi()}}},a.n)));
  const col=el("input",{type:"color",value:LX.an.col,class:"lxcol"});col.addEventListener("input",()=>{LX.an.col=col.value;if(LXS.run&&LXS.run.an)lxAn()});col.addEventListener("change",lxSave);
  const lxAn=()=>lxRun(LXA[LX.an.k].f(LX.an.sp,lxHex(LX.an.col)),{an:1,nm:"Animazione: "+LXA[LX.an.k].n});
  const spd=lxSl(Math.round(LX.an.sp*20),v=>{LX.an.sp=Math.max(.1,v/20);if(LXS.run&&LXS.run.an)LXS.run.fn=LXA[LX.an.k].f(LX.an.sp,lxHex(LX.an.col))},100);spd.addEventListener("change",lxSave);
  an.append(ac,el("div",{class:"lxl"},el("span",{},"Colore"),col),el("div",{class:"lxl"},el("span",{},"Velocità"),spd),el("div",{class:"row"},el("button",{on:{click:()=>{LXS.bo=false;lxAn()}}},"▶ Avvia"),el("button",{class:"sec",on:{click:lxStop}},"■ Ferma")));
- R.append(lxSec("an","Animazioni",an,false));
+ R.append(lxSec("an","✨ Effetti pronti (animazioni)",an,false));
  /* automazioni */
  const au=el("div",{});LX.sq.forEach((q,ix)=>{const d=el("details",{class:"lxfx"},el("summary",{},"▶ "+q.name+" ("+q.steps.length+" passi)"));
   q.steps.forEach((s,k)=>{const kind=el("select",{});[["sc","Scena"],["an","Animazione"],["off","Spento"]].forEach(([v,l])=>kind.append(el("option",{value:v,selected:s.k===v?"":null},l)));kind.addEventListener("change",()=>{s.k=kind.value;lxSave();lxUi()});
@@ -1436,7 +1440,7 @@ function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lx
   au.append(el("div",{class:"row lxit"},el("b",{},q.name),el("button",{class:"sm",on:{click:()=>{LXS.bo=false;lxRun(lxSeqFn(q),{sq:1,nm:"Automazione: "+q.name})}}},"▶")),d)});
  const qn=el("input",{placeholder:"Nome automazione (es. Ingresso giuria)"});
  au.append(el("div",{class:"lxadd"},qn,el("button",{on:{click:()=>{LX.sq.push({id:lxId(),name:qn.value.trim()||"Automazione "+(LX.sq.length+1),loop:true,steps:[{k:"an",a:"pulse",col:"#4a6bff",sp:1,s:8},{k:"an",a:"chase",col:"#ff7a00",sp:1,s:8}]});lxSave();LXS.open.au=true;lxUi()}}},"Crea automazione")),el("p",{class:"mut"},"Una automazione è una lista di passi (scena o animazione, per tot secondi) che si ripete da sola."));
- R.append(lxSec("au","Automazioni",au,false));
+ R.append(lxSec("au","🔁 Automazioni (sequenze)",au,false));
  /* TV */
  const tv=el("div",{}),T=LX.tv,tg=el("input",{type:"checkbox"});tg.checked=!!T.on;tg.addEventListener("change",()=>{T.on=tg.checked;lxSave()});
  const cp=(k,l)=>{const c=el("input",{type:"color",value:T[k],class:"lxcol"});c.addEventListener("change",()=>{T[k]=c.value;lxSave()});return el("div",{class:"lxl"},el("span",{},l),c)};
@@ -1446,7 +1450,8 @@ function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lx
   cp("pre","Colore attesa"),cp("w","Vincitore"),cp("e","Eliminazione"),cp("n","Passa il turno"),el("div",{class:"lxl"},el("span",{},"Resta acceso (s)"),hd),
   el("div",{class:"row"},...["w","e","n"].map(m=>el("button",{class:"sec sm",on:{click:()=>lxCue(m)}},"Prova: "+DLB[m][0].toLowerCase()))),
   el("p",{class:"mut"},"Mancano più di 30 s? Premi «Prova» per vedere (e vedere sulle luci) la sequenza."));
- R.append(lxSec("tv","Sincronizza con lo schermo TV",tv,false));
+ R.append(lxSec("tv","📺 Luci insieme allo schermo TV",tv,false));
+ R.append(lxSec("raw","🔧 Avanzate: canali singoli",rw,false));
  return R}
 function lxView(){if(!lxWrap)lxWrap=el("div",{});if(!lxRoot)lxBuild();lxWrap.replaceChildren(lxRoot);return lxWrap}
 
