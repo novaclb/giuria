@@ -343,11 +343,70 @@ function campPending(){if(!session)return 0;return roster("camp").filter(u=>jOn(
 async function forceDone(c,u){const v=cvotes.find(x=>x.cat===c.id&&x.r===c.cur&&x.uid===u.uid)||{};
  try{await db.doc("catvotes/"+c.id+"-"+c.cur+"-"+u.uid).set({cat:c.id,r:c.cur,uid:u.uid,name:u.name,marks:v.marks||[],places:v.places||{},done:true})}catch(e){}}
 
+
+/* ===== controlli per scuola/maestro e legami dichiarati (SOLO admin, nessuno storico) ===== */
+const SEC={camp:{s:"",cf:""},cat:{s:"",cf:""}},SECM={camp:{s:new Map(),cf:new Map()},cat:{s:new Map(),cf:new Map()}},secDraft={camp:null,cat:null},secMemo={};let secV=0;
+const secMed=a=>{a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const nk=x=>String(x||"").toLowerCase().replace(/\s+/g," ").trim();
+function secDraftOn(){const a=document.activeElement;return!!(a&&a.classList&&a.classList.contains("secT"))}
+function secParse(k){const m=new Map(),nm=new Map();String(SEC[k].s||"").split("\n").forEach(l=>{const i=l.indexOf(":");if(i<1)return;const sc=l.slice(0,i).trim();if(!sc)return;l.slice(i+1).split(/[,;\s]+/).filter(Boolean).forEach(t=>{const r=t.match(/^(\d+)\s*[-–]\s*(\d+)$/);if(r){const a=+r[1],b=+r[2];if(b>=a&&b-a<500)for(let n=a;n<=b;n++)m.set(String(n),sc)}else m.set(t,sc)})});
+ const f=new Map();String(SEC[k].cf||"").split("\n").forEach(l=>{const i=l.indexOf(":");if(i<1)return;const n=nk(l.slice(0,i)),sc=l.slice(i+1).split(/[,;]+/).map(nk).filter(Boolean);if(n&&sc.length)f.set(n,sc)});
+ SECM[k]={s:m,cf:f};secV++;delete secMemo[k]}
+const schoolOf=(k,n)=>SECM[k].s.get(String(n))||athSch[k].get(String(n))||"";
+function secCalc(kind){
+ const sig=kind+"|"+secV+"|"+(kind==="camp"?(session?session.active:0)+"|"+votes.length+"|"+votes.reduce((a,v)=>a+(v.t||0)+Object.keys(v.scores||{}).length,0):(ev?ev.active:"")+"|"+cvotes.length+"|"+cvotes.reduce((a,v)=>a+((v.marks||[]).length)+Object.keys(v.places||{}).length+(v.done?1:0),0));
+ const mm=secMemo[kind];if(mm&&mm.sig===sig)return mm.v;
+ const acc=new Map(),rows=[],conf=new Map(),disp=new Map(),dv=new Map();
+ const hasS=true;
+ const put=(u,n,dev,ty)=>{const sc=schoolOf(kind,n);const key=u+"|"+ty;let a=acc.get(key);if(!a){a={u,ty,t:{s:0,n:0},by:new Map()};acc.set(key,a)}a.t.s+=dev;a.t.n++;{const L=dv.get(key)||dv.set(key,[]).get(key);L.push([String(n),dev])}if(sc){const q=nk(sc);disp.set(q,sc);const b=a.by.get(q)||{s:0,n:0};b.s+=dev;b.n++;a.by.set(q,b)}};
+ if(hasS)try{
+  if(kind==="camp"&&session){const C=crit(),keys=new Map();
+   votes.forEach(v=>Object.entries(v.scores||{}).forEach(([k,x])=>{if(okS(x)){if(!keys.has(k))keys.set(k,[]);keys.get(k).push([v.id,x])}}));
+   keys.forEach((arr,k)=>{if(arr.length<3)return;const n=k.slice(k.indexOf("-")+1);if(!n)return;arr.forEach(([u,x])=>{let d=0;C.forEach(c=>{d+=x[c.k]-secMed(arr.filter(a=>a[0]!==u).map(a=>a[1][c.k]))});put(u,n,d/C.length,"c")})})}
+  else if(kind==="cat"){const G=new Map();cvotes.forEach(v=>{if(v.cat==="_j"||!v.done)return;const k=v.cat+"|"+v.r;if(!G.has(k))G.set(k,[]);G.get(k).push(v)});
+   G.forEach((arr,k)=>{if(arr.length<3)return;const c=cats.find(x=>x.id===arr[0].cat),r=c&&c.rounds[arr[0].r];if(!r)return;const nums=[].concat(...r.heats.map(h=>h.nums));
+    if(r.type==="cross"){const cr=arr.filter(v=>v.marks&&v.marks.length);if(cr.length<3)return;nums.forEach(n=>{cr.forEach(v=>{const o=cr.filter(x=>x!==v),f=o.filter(x=>x.marks.includes(n)).length/o.length;put(v.uid,n,(v.marks.includes(n)?1:0)-f,"x")})})}
+    else{const fi=arr.filter(v=>v.places&&Object.keys(v.places).length);if(fi.length<3)return;nums.forEach(n=>{fi.forEach(v=>{if(v.places[n]==null)return;const o=fi.filter(x=>x!==v&&x.places[n]!=null).map(x=>+x.places[n]);if(!o.length)return;put(v.uid,n,+v.places[n]-secMed(o),"f")})})}})}
+  const TH={c:[1.2,2],x:[.35,.55],f:[1.2,2]};
+  acc.forEach(a=>{a.by.forEach((b,q)=>{const on=a.t.n-b.n;if(b.n<3||on<4)return;const bias=b.s/b.n-(a.t.s-b.s)/on,th=TH[a.ty],ab=Math.abs(bias);rows.push({u:a.u,sc:disp.get(q)||q,n:b.n,b:bias,ty:a.ty,lvl:ab>=th[1]?2:ab>=th[0]?1:0})})});
+  rows.sort((x,y)=>Math.abs(y.b)/TH[y.ty][0]-Math.abs(x.b)/TH[x.ty][0]);
+  const FT={c:2,x:.75,f:3};dv.forEach((L,key)=>{const u=key.slice(0,key.lastIndexOf("|")),ty=key.slice(key.lastIndexOf("|")+1),t=FT[ty];
+   const hi=L.filter(a=>a[1]>=t),lo=L.filter(a=>a[1]<=-t);if(hi.length>=3)rows.push({u,fav:1,ty,up:true,ns:hi.map(a=>a[0]),lvl:hi.length>=5?2:1});if(lo.length>=3)rows.push({u,fav:1,ty,up:false,ns:lo.map(a=>a[0]),lvl:lo.length>=5?2:1})})
+ }catch(e){}
+ try{const cf=SECM[kind].cf;if(cf.size){let nums=[];if(kind==="camp"&&session){const h=session.heats[Math.min(session.active,session.heats.length-1)];nums=h?h.numbers:[]}
+  else if(kind==="cat"&&ev){const c=cats.find(x=>x.id===ev.active&&!x.done);if(c){const r=c.rounds[c.cur];nums=[].concat(...r.heats.map(h=>h.nums))}}
+  roster(kind).forEach(j=>{const dec=cf.get(nk(j.name));if(!dec)return;const hit={};nums.forEach(n=>{const q=nk(schoolOf(kind,n));if(q&&dec.includes(q)){(hit[q]=hit[q]||[]).push(n)}});Object.keys(hit).forEach(q=>{(conf.get(j.uid)||conf.set(j.uid,[]).get(j.uid)).push({sc:(SECM[kind].s&&[...SECM[kind].s.values()].find(x=>nk(x)===q))||athSchName(kind,q)||q,nums:hit[q]})})})}}catch(e){}
+ const v={rows,conf};secMemo[kind]={sig,v};return v}
+function athSchName(k,q){for(const x of athSch[k].values())if(nk(x)===q)return x;return""}
+const secTy={c:"punti",x:"croci",f:"posti"};
+function secAdd(kind,add){const S=secCalc(kind);
+ S.conf.forEach((a,u)=>a.forEach(h=>add(u,2,"Legame dichiarato con «"+h.sc+"»: in questa "+(kind==="cat"?"gara":"batteria")+" ci sono gli atleti "+h.nums.join(", ")+".")));
+ S.rows.forEach(r=>{if(!r.lvl)return;if(r.fav){const nm=r.ns.slice(0,6).map(n=>n+(athName(kind,n)?" "+athName(kind,n):"")).join(", ");
+  add(r.u,r.lvl,r.ty==="x"?(r.up?"Mette la croce, da solo contro gli altri, a":"Non mette la croce, contro gli altri, a")+" "+r.ns.length+" atleti: "+nm+(r.ns.length>6?"…":"")+".":(r.up?"Dà molto più alto del solito a ":"Dà molto più basso del solito a ")+r.ns.length+" atleti: "+nm+(r.ns.length>6?"…":"")+".");return}
+  const d=r.b>0;let t;
+  if(r.ty==="c")t="Con gli atleti di «"+r.sc+"» vota in media "+Math.abs(r.b).toFixed(1)+" punti "+(d?"più alto":"più basso")+" del suo solito (su "+r.n+" esibizioni).";
+  else if(r.ty==="x")t="Con gli atleti di «"+r.sc+"» "+(d?"mette la croce molto più spesso":"mette la croce molto meno spesso")+" del solito (su "+r.n+" casi).";
+  else t="Con gli atleti di «"+r.sc+"» li mette "+Math.abs(r.b).toFixed(1)+" posti "+(d?"più in basso":"più in alto")+" del solito (su "+r.n+" casi).";
+  add(r.u,r.lvl,t)})}
+function secCard(){const k=adminMode,S=secCalc(k),R=roster(k),nm=u=>(R.find(x=>x.uid===u)||{name:"?"}).name;
+ const mk=(f,ph,rows)=>{const t=el("textarea",{class:"secT",rows:String(rows),placeholder:ph},secDraft[k]&&secDraft[k][f]!=null?secDraft[k][f]:SEC[k][f]);t.addEventListener("input",()=>{secDraft[k]=Object.assign({s:SEC[k].s,cf:SEC[k].cf},secDraft[k]||{},{[f]:t.value})});return t};
+ const nImp=athSch[k].size,body=el("div",{},
+  el("p",{class:"mut"},"Funziona già da solo, senza scrivere niente: se un giudice dà voti molto diversi dagli altri sempre agli stessi atleti, ti compare l’avviso con i loro numeri e nomi. Così capisci tu se sono della stessa scuola. Solo tu vedi tutto, i giudici non sanno niente."),el("p",{class:"mut"},"Se vuoi un controllo più preciso, puoi (facoltativo) dire all’app le scuole:"),
+  el("b",{},"1) Scuola o maestro di ogni atleta"),el("p",{class:"mut",style:"margin:2px 0 4px"},nImp?"Dall’elenco importato ho letto la scuola di "+nImp+" atleti. Qui sotto puoi aggiungere o correggere.":"Una riga per scuola: nome, due punti, numeri (anche intervalli). Oppure aggiungi una colonna «Scuola» nel foglio importato."),
+  mk("s","Scuola Rossi: 1, 4, 7-12\nTeam Luna: 2, 3, 5",5),
+  el("b",{style:"display:block;margin-top:10px"},"2) Legami dichiarati dai giudici (facoltativo)"),el("p",{class:"mut",style:"margin:2px 0 4px"},"Nome del giudice come lo scrive nell’app, due punti, scuole con cui ha legami. Quando in una batteria c’è un atleta di quella scuola ti compare l’avviso."),
+  mk("cf","Mario Bianchi: Scuola Rossi, Team Luna",3),
+  el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"sm",on:{click:async()=>{const d=secDraft[k]||{s:SEC[k].s,cf:SEC[k].cf};SEC[k]={s:d.s||"",cf:d.cf||""};secDraft[k]=null;secParse(k);try{await db.doc("ath/sec"+k).set({s:SEC[k].s,cf:SEC[k].cf,t:Date.now()});msg="Controlli salvati."}catch(e){msg="Non sono riuscito a salvare i controlli."}render()}}},"Salva"),el("button",{class:"sec sm",on:{click:async()=>{SEC[k]={s:"",cf:""};secDraft[k]=null;secParse(k);try{await db.doc("ath/sec"+k).delete()}catch(e){}render()}}},"Svuota")));
+ {const adv=el("details",{class:"lxd"},el("summary",{},"Facoltativo: indica le scuole"));adv.append(...[...body.children].slice(2));body.append(adv)}
+ const ev2=S.rows.filter(r=>!r.fav&&(r.lvl||Math.abs(r.b)>0)).slice(0,8);
+ if(SECM[k].s.size||nImp){body.append(el("b",{style:"display:block;margin-top:10px"},"Dati finora"),ev2.length?el("div",{},...ev2.map(r=>el("p",{class:"mut",style:"margin:3px 0"},(r.lvl?"⚠ ":"")+nm(r.u)+" · "+r.sc+": "+(r.b>0?"+":"")+r.b.toFixed(1)+" "+secTy[r.ty]+" rispetto al suo solito ("+r.n+" casi)"))):el("p",{class:"mut"},"Ancora pochi dati: servono almeno 3 atleti per scuola e 3 giudici."))}
+ const d=el("details",{class:"card"},el("summary",{},"🛡 Controlli anti-conflitto (solo admin)"),body);return d}
+
 /* ===== avviso giudice "controcorrente" (conflitto di interesse) ===== */
 const ignOL=new Set();
 function confOn(){try{return localStorage.getItem("giuria_conf")!=="0"}catch(e){return true}}
 function outliers(kind){const out=new Map();if(!confOn())return out;
- const add=(u,l,t)=>{const o=out.get(u);if(!o||l>o.lvl)out.set(u,{lvl:l,txt:t})},med=a=>{a=[...a].sort((x,y)=>x-y);return a.length?a[a.length>>1]:0};
+ const add=(u,l,t)=>{const o=out.get(u);if(!o||l>o.lvl)out.set(u,{lvl:l,txt:t});else if(l===o.lvl&&!o.txt.includes(t))o.txt+=" · "+t},med=a=>{a=[...a].sort((x,y)=>x-y);return a.length?a[a.length>>1]:0};
  try{
  if(kind==="camp"&&session){const keys=new Map(),D=new Map(),C=crit();
   votes.forEach(v=>Object.entries(v.scores||{}).forEach(([k,x])=>{if(okS(x)){if(!keys.has(k))keys.set(k,[]);keys.get(k).push([v.id,x])}}));
@@ -366,6 +425,7 @@ function outliers(kind){const out=new Map();if(!confOn())return out;
   OV.forEach(([u,r])=>{const a=r.s/r.n,m=med(OV.filter(x=>x[0]!==u).map(x=>x[1].s/x[1].n));if(a<.4&&a<m-.25)add(u,a<.25?2:1,"Segna spesso atleti diversi dalla maggioranza (d’accordo solo nel "+Math.round(a*100)+"% dei casi).")});
   fd.forEach((r,u)=>{const a=r.s/r.n;if(a>=2)add(u,a>=3?2:1,"Posizioni molto diverse dagli altri (scarto medio di "+a.toFixed(1)+" posti in finale).")})}
  }catch(e){}
+ try{secAdd(kind,add)}catch(e){}
  return out}
 function jpanel(){
  if(!isAdmin||screenMode)return null;let kind,title,sub="",need=0,st=null,cc=null;
@@ -681,10 +741,10 @@ function refreshSpace(){if(!(navigator.storage&&navigator.storage.estimate))retu
 function oldPlan(){const cut=Date.now()-DAYS60,refs=[],lab={cat:0,voti:0,pub:0,altro:0},ids=new Set(),oldEv=!!(ev&&ev.eid&&ev.eid<cut);
  cats.forEach(c=>{const a=c.order>1e12?c.order:0;if(oldEv||(a&&a<cut)){ids.add(c.id);refs.push("cat/"+c.id);lab.cat++}});
  cvotes.forEach(v=>{if(ids.has(v.cat)||(v.cat==="_j"&&v.t&&v.t<cut)){refs.push("catvotes/"+v.id);lab.voti++}});
- if(oldEv){refs.push("event/main","ath/cat");lab.altro++}
+ if(oldEv){refs.push("event/main","ath/cat","ath/seccat");lab.altro++}
  const oldS=!!(session&&session.sid&&session.sid<cut);
  votes.forEach(v=>{if(oldS||(v.t&&v.t<cut)){refs.push("votes/"+v.id);lab.voti++}});
- if(oldS){refs.push("session/main","ath/camp");lab.altro++}
+ if(oldS){refs.push("session/main","ath/camp","ath/seccamp");lab.altro++}
  if(cst&&cst.eid&&cst.eid<cut){pubs.forEach(x=>{refs.push("pub/"+x.id);lab.pub++});refs.push("contest/main","contest/bg");lab.altro++}
  let bk=[];try{bk=JSON.parse(localStorage.getItem("giuria_bk")||"[]")}catch(e){}
  const oldBk=bk.filter(b=>Date.parse(b.t)<cut).length;return{refs,lab,oldBk,cut,total:refs.length+oldBk}}
@@ -729,10 +789,10 @@ function backupCard(){const lb=lastBackup();
 function liteBtn(){const H=document.documentElement,on=H.classList.contains("lite");
  return el("button",{class:"sec sm",style:"margin:14px 8px 0 0",on:{click:()=>{const n=!H.classList.contains("lite");H.classList.toggle("lite",n);try{localStorage.setItem("giuria_lite",n?"1":"0")}catch(e){}render()}}},on?"Modalità leggera: attiva ✓ (tocca per disattivare)":"Attiva modalità leggera")}
 let rsT=0;function rsoft(){if(rsT)return;rsT=setTimeout(()=>{rsT=0;render()},100)}
-function render(){if(rsT){clearTimeout(rsT);rsT=0}autoJoin();applyZs();let v;if(pubKind==="vote")v=pubView();else if(pubKind==="screen")v=classificaView();else if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminMode==="pub"?pubAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
+function render(){if(rsT){clearTimeout(rsT);rsT=0}if(isAdmin&&secDraftOn()&&!pubKind&&!screenMode)return;autoJoin();applyZs();let v;if(pubKind==="vote")v=pubView();else if(pubKind==="screen")v=classificaView();else if(screenMode)v=screenView();else if(isAdmin)v=adminMode==="cat"?catAdmin():adminMode==="pub"?pubAdmin():adminView();else v=jMode==="camp"?judgeView():jMode==="cat"?catJudge():judgeEntry();
  if(pubKind&&cst&&cst.theme&&cst.theme!=="vetro")document.documentElement.dataset.pt=cst.theme;else delete document.documentElement.dataset.pt;
  const pn=isAdmin?jpanel():null;app.classList.toggle("wide",!!pn);
- if(isAdmin&&v&&v.append&&!screenMode&&!pubKind){autoBackup();if(adminMode!=="pub")v.append(zsCard());v.append(spaceCard(),backupCard());if(v.prepend)v.prepend(logoEl(1));const sb=spaceBanner();if(sb&&v.prepend)v.prepend(sb)}
+ if(isAdmin&&v&&v.append&&!screenMode&&!pubKind){autoBackup();if(adminMode==="camp"||adminMode==="cat")v.append(secCard());if(adminMode!=="pub")v.append(zsCard());v.append(spaceCard(),backupCard());if(v.prepend)v.prepend(logoEl(1));const sb=spaceBanner();if(sb&&v.prepend)v.prepend(sb)}
  if(!screenMode&&v&&v.append&&!(pubKind==="screen"))v.append(liteBtn())
  if(!isAdmin&&!screenMode&&!pubKind&&jMode&&v&&v.append)v.append(el("button",{class:"sec sm",style:"margin-top:18px",on:{click:()=>{try{localStorage.removeItem("giuria_join")}catch(e){}
   if(db&&uid)db.doc("catvotes/J-"+uid).delete().catch(()=>{});jMode=null;judge=null;jName="";jEid="";msg="";render()}}},"Cambia giudice / Esci"))
@@ -898,7 +958,7 @@ function adminView(){
  arm(fin,"campfin","Tocca ancora: scarico il PDF e cancello gara e voti",async()=>{try{if(votes.length)savePdf()}catch(e){}
   try{const sn=await db.collection("votes").get();await Promise.all(sn.docs.map(d=>d.ref.delete()));
    const cs=await db.collection("catvotes").get();await Promise.all(cs.docs.filter(d=>d.id.startsWith("J-")&&(d.data().mode==="camp")).map(d=>d.ref.delete()));
-   await db.doc("session/main").delete();session=null;draft=null;viewHeat=null;msg=""}catch(e){msg="Non sono riuscito a chiudere la gara: riprova."}render()});
+   await db.doc("session/main").delete();db.doc("ath/seccamp").delete().catch(()=>{});SEC.camp={s:"",cf:""};secParse("camp");session=null;draft=null;viewHeat=null;msg=""}catch(e){msg="Non sono riuscito a chiudere la gara: riprova."}render()});
  root.append(rst,el("button",{class:"full sec",on:{click:startEdit}},"Modifica batterie e codice"),fin,msg?el("p",{class:"err"},msg):null);return root}
 
 function scoreRow(label,val,fn){const r=el("div",{class:"sr"},el("span",{class:"lab"},label));
@@ -968,7 +1028,8 @@ function ranges(a){const n=a.map(Number).filter(x=>!isNaN(x)).sort((x,y)=>x-y),o
 
 /* ====== IMPORT ATLETI DA FOGLIO ====== */
 const athDoc={cat:null,camp:null},athMap={cat:new Map(),camp:new Map()};
-function setAth(k,d){athDoc[k]=d;athMap[k]=new Map(((d&&d.list)||[]).map(a=>[String(a.n),((a.first||"")+" "+(a.last||"")).trim()]))}
+const athSch={cat:new Map(),camp:new Map()};
+function setAth(k,d){athDoc[k]=d;athSch[k]=new Map(((d&&d.list)||[]).filter(a=>a.school).map(a=>[String(a.n),a.school]));athMap[k]=new Map(((d&&d.list)||[]).map(a=>[String(a.n),((a.first||"")+" "+(a.last||"")).trim()]))}
 const athName=(k,n)=>athMap[k].get(String(n))||"";
 const impS={cat:{txt:"",bands:"",size:"12",merge:false,res:null,msg:""},camp:{txt:"",size:"10",merge:false,res:null,msg:""}};
 function ageTok(x){const m=String(x||"").match(/\b(?:(under|over)\s*\.?\s*|([uo]))(\d{1,2})\b/i);if(!m)return null;const u=/^u/i.test(m[1]||m[2]);
@@ -980,14 +1041,14 @@ function parseAth(txt,kind,bandTxt){
  let rows=lines.map(split),hdr=null;const low=rows[0].map(x=>x.toLowerCase());
  if(low.some(x=>/^(nome|cognome|numero|n°|n\.?|pettorale|categoria|età|eta|anni)$/.test(x))){hdr=low;rows=rows.slice(1)}
  const ix=(re,def)=>hdr?hdr.findIndex(x=>re.test(x)):def;
- const iF=ix(/^nome$/,0),iL=ix(/^cognome$/,1),iN=ix(/^(numero|n°|n\.?|pettorale)$/,2),iC=ix(/^categoria$/,3),iA=ix(/^(età|eta|anni)$/,4);
+ const iF=ix(/^nome$/,0),iL=ix(/^cognome$/,1),iN=ix(/^(numero|n°|n\.?|pettorale)$/,2),iC=ix(/^categoria$/,3),iA=ix(/^(età|eta|anni)$/,4),iS=hdr?hdr.findIndex(x=>/^(scuola|società|societa|team|palestra|maestro|insegnante|club)$/.test(x)):-1;
  const errs=[],warns=[];if(iN<0)errs.push("Manca la colonna “Numero”.");if(iC<0)warns.push("Manca la colonna “Categoria”: metto tutti in “Senza categoria”.");
  if(errs.length)return{errs};
  const list=[],seen=new Map(),dup=new Set();
  rows.forEach((r,k)=>{const num=(r[iN]||"").replace(/\s+/g,"");if(!r.some(x=>x))return;
   if(!num){errs.push("Riga "+(k+(hdr?2:1))+": manca il numero.");return}
   const raw=iA>=0?(r[iA]||""):"",bm=raw.match(/^(\d+)\s*[-–\/]\s*(\d+)$/);let age=iA>=0?parseInt(r[iA]):NaN;if(age>1900)age=new Date().getFullYear()-age;
-  const a={n:num,first:iF>=0?r[iF]||"":"",last:iL>=0?r[iL]||"":"",cat:(iC>=0&&r[iC])||"Senza categoria",age:isNaN(age)?0:age,band:bm&&+bm[1]<+bm[2]&&+bm[1]<100?bm[1]+"-"+bm[2]:""};
+  const a={n:num,school:iS>=0?(r[iS]||""):"",first:iF>=0?r[iF]||"":"",last:iL>=0?r[iL]||"":"",cat:(iC>=0&&r[iC])||"Senza categoria",age:isNaN(age)?0:age,band:bm&&+bm[1]<+bm[2]&&+bm[1]<100?bm[1]+"-"+bm[2]:""};
   {const tA=ageTok(raw),tC=ageTok(r[iC]);const t=tA||tC;a.lbl=t?t.lbl:"";a.ord=t?t.ord:0;a.cls=tC?tC.rest:a.cat}
   if(seen.has(num))dup.add(num);seen.set(num,1);list.push(a)});
  if(dup.size)errs.push("Numeri ripetuti: "+[...dup].slice(0,12).join(", ")+(dup.size>12?"…":"")+". Ogni atleta deve avere un numero diverso.");
@@ -1016,7 +1077,7 @@ async function importCats(res,size){const sz=Math.max(2,Math.min(30,parseInt(siz
   if(cats.some(x=>x.name===c.name)){skip.push(c.name+" (esiste già)");return}if(!nums.length)return;
   const id="c"+base.toString(36)+(k++);ids.push(id);b.set(db.doc("cat/"+id),{name:c.name,numbers:nums,perHeat:sz,rounds:[mkRound(nums,firstQuota(nums.length),sz,0)],cur:0,done:false,order:base+k});made.push(c.name)});
  if(ids.length){await b.commit();if(ev&&!ev.active)await db.doc("event/main").update({active:ids[0]})}return{made,skip}}
-function mergeList(kind,list){const m=new Map(((athDoc[kind]&&athDoc[kind].list)||[]).map(a=>[String(a.n),a]));list.forEach(a=>m.set(String(a.n),{n:a.n,first:a.first,last:a.last,cat:a.cat,age:a.age}));return[...m.values()]}
+function mergeList(kind,list){const m=new Map(((athDoc[kind]&&athDoc[kind].list)||[]).map(a=>[String(a.n),a]));list.forEach(a=>m.set(String(a.n),{n:a.n,first:a.first,last:a.last,cat:a.cat,age:a.age,school:a.school||""}));return[...m.values()]}
 function importBody(kind){const S=impS[kind],isCat=kind==="cat";
  const ta=el("textarea",{rows:"6",placeholder:"Incolla qui le righe copiate dal foglio\nNome  Cognome  Numero  Categoria  Età"},S.txt);ta.addEventListener("input",()=>{S.txt=ta.value;S.res=null});
  const f=el("input",{type:"file",accept:".csv,.tsv,.txt,text/csv,text/plain",style:"display:none"});f.addEventListener("change",async()=>{const file=f.files[0];if(!file)return;S.txt=await file.text();S.res=null;S.msg="";render()});
@@ -1036,7 +1097,7 @@ function importBody(kind){const S=impS[kind],isCat=kind==="cat";
     try{if(isCat){const x=await importCats(r,S.size);let m=x.made.length?"Create "+x.made.length+" categorie."+(x.skip.length?" ":""):"Nessuna categoria creata. ";if(x.skip.length)m+="Saltate: "+x.skip.join(", ")+".";
       try{await db.doc("ath/cat").set({list:mergeList("cat",r.list),t:Date.now()})}catch(e){m+=" I nomi non sono stati salvati: pubblica le nuove regole di Firestore."}S.msg=m}
      else{draft.heats=campHeats(r.list,Math.max(2,Math.min(40,parseInt(S.size)||10)),S.merge);let m="Create "+draft.heats.length+" batterie: controllale e tocca “Salva gara”.";
-      try{await db.doc("ath/camp").set({list:r.list.map(a=>({n:a.n,first:a.first,last:a.last,cat:a.cat,age:a.age})),t:Date.now()})}catch(e){m+=" I nomi non sono stati salvati: pubblica le nuove regole di Firestore."}S.msg=m}
+      try{await db.doc("ath/camp").set({list:r.list.map(a=>({n:a.n,first:a.first,last:a.last,cat:a.cat,age:a.age,school:a.school||""})),t:Date.now()})}catch(e){m+=" I nomi non sono stati salvati: pubblica le nuove regole di Firestore."}S.msg=m}
      S.txt="";S.res=null}catch(e){S.msg="Errore nella creazione."}render()}}},isCat?"Crea le categorie":"Crea le batterie"))}}
  if(S.msg)root.append(el("p",{class:"mut"},S.msg));return root}
 function catForm(){
@@ -1120,7 +1181,7 @@ function closeComp(){
   if(cats.length&&!catPdf(cats)){msg="PDF non scaricato: non ho cancellato nulla.";return render()}
   dlBackup();
   try{const [a,v]=await Promise.all([db.collection("cat").get(),db.collection("catvotes").get()]);
-   await Promise.all([...a.docs,...v.docs].map(d=>d.ref.delete()));await db.doc("event/main").delete();db.doc("ath/cat").delete().catch(()=>{});
+   await Promise.all([...a.docs,...v.docs].map(d=>d.ref.delete()));await db.doc("event/main").delete();db.doc("ath/cat").delete().catch(()=>{});db.doc("ath/seccat").delete().catch(()=>{});
    selCat=null;cform=newForm();evEdit=false;evDraft=null;closing="";pmsg="";msg=""}catch(e){msg="Errore nella chiusura. Riprova."}render()});
  return el("div",{class:"card"},el("p",{class:"mut"},"Chiudendo la competizione si cancellano categorie e risultati (il PDF si scarica prima). Poi puoi crearne una nuova."),b,msg?el("p",{class:"err"},msg):null)}
 function catAdmin(){
@@ -1299,7 +1360,8 @@ function startApp(admin){
  db.doc("session/main").onSnapshot(s=>{session=s.exists&&s.data().heats?s.data():null;render();campAuto()},onErr);
  evL();
  if(isAdmin){
-  ["cat","camp"].forEach(k=>db.doc("ath/"+k).onSnapshot(sn=>{setAth(k,sn.exists?sn.data():null);render()},()=>{}));
+  ["cat","camp"].forEach(k=>db.doc("ath/"+k).onSnapshot(sn=>{setAth(k,sn.exists?sn.data():null);for(const q in secMemo)delete secMemo[q];render()},()=>{}));
+  ["cat","camp"].forEach(k=>db.doc("ath/sec"+k).onSnapshot(sn=>{const d=sn.exists?sn.data():{};SEC[k]={s:d.s||"",cf:d.cf||""};secParse(k);if(!secDraftOn())rsoft()},()=>{}));
   db.doc("contest/main").onSnapshot(sn=>{cst=sn.exists?sn.data():null;if(!pform)render();pubSync()},onErr);
   db.doc("contest/bg").onSnapshot(sn=>{cbg=sn.exists?sn.data():null;if(adminMode==="pub"&&!pform)render()},()=>{});
   db.doc("contest/zs").onSnapshot(sn=>{zs=sn.exists?sn.data():null;if(adminMode!=="pub"&&!pform)render()},()=>{});
