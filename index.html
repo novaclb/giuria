@@ -242,7 +242,7 @@ html.lite:not([data-pt]) .card,html.lite:not([data-pt]) .jp,html.lite:not([data-
 html.lite:not([data-pt]) .hero{background:rgba(255,255,255,.16)}html.lite:not([data-pt]) .sheet{background:#3a1d16}
 .lxst{font-size:13px;font-weight:700;color:var(--mut)}.lxst.on{color:var(--ok)}.lxerr{color:#ff6b6b;font-weight:600}
 .lxbo{background:#444;color:#fff}.lxbo.on{background:#e5484d}
-.lxpads{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.lxp{min-height:64px;padding:8px;font-size:14px;line-height:1.2;background:linear-gradient(145deg,color-mix(in srgb,var(--pc,#555) 85%,#000),color-mix(in srgb,var(--pc,#555) 45%,#000));color:#fff;border:2px solid rgba(255,255,255,.3);text-shadow:0 1px 3px rgba(0,0,0,.7)}.lxp.on{outline:3px solid #fff}.lxp:active{transform:scale(.96);filter:brightness(1.25)}.lxpe{display:flex;flex-direction:column;gap:4px}.lxxy{position:relative;flex:1;height:150px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);touch-action:none}.lxxy i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}.lxwarn{background:rgba(255,170,0,.18);border-radius:12px;padding:10px;font-weight:600}.lxq{outline:2px solid var(--acc)}.lxtiles{display:grid;gap:10px;margin-top:10px}.lxtiles button{padding:18px;font-size:17px}.lxh{display:flex;align-items:center;gap:12px}.lxh .mut{margin-left:auto}.lxb.sm{width:30px;height:30px;flex:none}.lxsw{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}.lxc{display:flex;flex-direction:column;align-items:center;width:76px;gap:6px}.lxb{width:54px;height:54px;border-radius:50%;background:#282828;border:2px solid rgba(255,255,255,.25);transition:none}
+.lxpads{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.lxp{min-height:64px;padding:8px;font-size:14px;line-height:1.2;background:linear-gradient(145deg,color-mix(in srgb,var(--pc,#555) 85%,#000),color-mix(in srgb,var(--pc,#555) 45%,#000));color:#fff;border:2px solid rgba(255,255,255,.3);text-shadow:0 1px 3px rgba(0,0,0,.7)}.lxp.on{outline:3px solid #fff}.lxp:active{transform:scale(.96);filter:brightness(1.25)}.lxpe{display:flex;flex-direction:column;gap:4px}.lxxy{position:relative;flex:1;height:150px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);touch-action:none}.lxxy i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}.lxbig{font-size:28px;font-weight:800;text-align:center;margin:8px 0}.live .lxpads{grid-template-columns:repeat(2,1fr)}.live .lxp{min-height:96px;font-size:18px}.lxdesk{display:grid;grid-template-columns:1fr 1fr;gap:14px}.lxbank{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start}.lxs{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;background:#2b2b33;color:#fff;border:2px solid rgba(255,255,255,.25);text-shadow:0 1px 3px rgba(0,0,0,.8)}.lxs b{font-size:22px}.lxs small{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lxs.sel{outline:3px solid #fff}.lxs:active{transform:scale(.95)}.lxdots{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.lxdot{width:36px;height:36px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.5)}@media(max-width:620px){.lxdesk{grid-template-columns:1fr}.lxbank{grid-template-columns:repeat(4,1fr)}}.lxwarn{background:rgba(255,170,0,.18);border-radius:12px;padding:10px;font-weight:600}.lxq{outline:2px solid var(--acc)}.lxtiles{display:grid;gap:10px;margin-top:10px}.lxtiles button{padding:18px;font-size:17px}.lxh{display:flex;align-items:center;gap:12px}.lxh .mut{margin-left:auto}.lxb.sm{width:30px;height:30px;flex:none}.lxsw{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}.lxc{display:flex;flex-direction:column;align-items:center;width:76px;gap:6px}.lxb{width:54px;height:54px;border-radius:50%;background:#282828;border:2px solid rgba(255,255,255,.25);transition:none}
 .lxd,.lxfx{background:var(--card);border-radius:14px;padding:10px 14px;margin:10px 0}.lxd>summary,.lxfx>summary{font-weight:700;cursor:pointer;padding:4px 0}
 .lxl{display:flex;align-items:center;gap:10px;margin:8px 0}.lxl>span:first-child{min-width:64px;font-size:14px}.lxr{flex:1;margin:0;padding:0;height:34px}
 .lxcol{width:64px;height:40px;padding:2px;margin:0}.lxf{border-bottom:1px solid rgba(128,128,128,.25);padding:6px 0}
@@ -1299,7 +1299,7 @@ const progBtns=kind=>el("div",{class:"card"},el("b",{},"Programma da stampare"),
 /* ====== LUCI DMX (area isolata: non tocca gara/simulazione) ====== */
 const LXK="zenit_lx",LXD={iface:"ftdi",fx:[],sc:[],sq:[],an:{k:"pulse",sp:1,col:"#ff7a00"},tv:{on:true,pre:"#4a6bff",w:"#f2b94b",e:"#ff3b4e",n:"#3ddc97",hold:20}};
 let LX=(()=>{try{const j=JSON.parse(load(LXK));return j&&Array.isArray(j.fx)?Object.assign({},LXD,j,{tv:Object.assign({},LXD.tv,j.tv||{}),an:Object.assign({},LXD.an,j.an||{})}):JSON.parse(JSON.stringify(LXD))}catch(e){return JSON.parse(JSON.stringify(LXD))}})();
-const LXS={master:1,sel:[],edit:false,man:{},raw:{},port:null,run:null,bo:false,err:"",U:new Uint8Array(513),sent:0,cueId:null,sw:{},open:{},page:0,t:0,fps:0,fc:0,ft:0,sig:""};
+const LXS={bank:0,sb:{},master:1,sel:[],edit:false,man:{},raw:{},port:null,run:null,bo:false,err:"",U:new Uint8Array(513),sent:0,cueId:null,sw:{},open:{},page:0,t:0,fps:0,fc:0,ft:0,sig:""};
 const lxSave=()=>{save(LXK,JSON.stringify(LX));if(db&&isAdmin)db.doc("contest/lx").set({j:JSON.stringify(LX)}).catch(()=>{})};
 const LXR={dim:"Dimmer",r:"Rosso",g:"Verde",b:"Blu",w:"Bianco",str:"Strobo (valore fisso)",pan:"Pan",tilt:"Tilt",spd:"Velocità mov.",col:"Ruota colori",gob:"Gobo",aut:"Programma automatico / macro",asp:"Velocità programma",oth:"Altro / fisso"};
 const LXT=[{k:"dim",n:"Luce dimmerabile da studio (1 canale)",r:["dim"]},{k:"rgb",n:"PAR LED RGB (3 canali)",r:["r","g","b"]},{k:"rgbd",n:"PAR LED Dimmer + RGB (4 canali)",r:["dim","r","g","b"]},{k:"rgbds",n:"PAR LED Dimmer + RGB + Strobo (5 canali)",r:["dim","r","g","b","str"]},{k:"rgbw",n:"PAR LED RGBW (4 canali)",r:["r","g","b","w"]},{k:"p6",n:"PAR LED 6 canali (dimmer, RGB, strobo, programmi)",r:["dim","r","g","b","str","aut"]},{k:"p7",n:"PAR LED 7 canali (dimmer, RGB, strobo, programmi, velocità)",r:["dim","r","g","b","str","aut","asp"]},{k:"p8",n:"PAR LED 8 canali (RGBW, dimmer, strobo, programmi, velocità)",r:["r","g","b","w","dim","str","aut","asp"]},{k:"mh",n:"Testa mobile (modifica i canali dopo)",r:["pan","tilt","spd","col","gob","str","dim"]},{k:"cus",n:"Personalizzato (1 canale)",r:["oth"]}];
@@ -1344,6 +1344,14 @@ function lxPad(p,down){const sel=LXS.sel.slice();
  else if(p.t==="sq"){if(LXS.run&&LXS.run.pad===p.id)return lxStop();const q=LX.sq.find(x=>x.id===p.id2);if(q){LXS.tw=null;lxRun(lxSeqFn(q),{pad:p.id,sel,nm:p.name})}}
  else if(p.t==="tv"){lxCue(p.m||"w")}}
 const LXPD=()=>[{t:"col",name:"Bianco",col:"#ffffff"},{t:"col",name:"Rosso",col:"#ff2030"},{t:"col",name:"Blu",col:"#2a4bff"},{t:"col",name:"Verde",col:"#22d36b"},{t:"col",name:"Oro",col:"#f2b94b"},{t:"col",name:"Viola",col:"#9b3dff"},{t:"an",name:"Respiro",a:"pulse",col:"#ff7a00",sp:1},{t:"an",name:"Arcobaleno",a:"rainbow",col:"#ffffff",sp:1},{t:"an",name:"Inseguimento",a:"chase",col:"#2a4bff",sp:1},{t:"fl",name:"FLASH (tieni premuto)",col:"#ffffff"},{t:"off",name:"Spegni"}].map(x=>Object.assign({id:lxId()},x));
+const LXWR=[["","Niente / è un’altra luce"],["dim","Luminosità"],["r","Rosso"],["g","Verde"],["b","Blu"],["w","Bianco"],["str","Strobo (lampeggio)"],["aut","Programmi automatici"],["asp","Velocità programmi"],["pan","Muove orizzontale (pan)"],["tilt","Muove verticale (tilt)"],["col","Ruota colori"],["gob","Gobo"],["oth","Altro"]];
+function lxWzOpen(){LXS.wz={ch:1,max:16,val:255,map:{},st:{1:true}};LXS.bo=false;LXS.run=null;LXS.raw={1:255};lxUi()}
+function lxWzGo(c){const w=LXS.wz;w.ch=Math.max(1,Math.min(w.max,c));w.val=255;LXS.raw={[w.ch]:255};lxUi()}
+function lxWzClose(){LXS.wz=null;LXS.raw={};lxUi()}
+function lxWzDone(){const w=LXS.wz,out=[];let cur=null;for(let c=1;c<=w.max;c++){const r=w.map[c];if(!r){cur=null;continue}if(!cur||w.st[c]){cur={id:lxId(),addr:c,ch:[]};out.push(cur)}cur.ch.push({r,d:0})}
+ let np=0,nd=0,nm=0;out.forEach(f=>{const h=r=>f.ch.some(x=>x.r===r);f.name=h("pan")||h("tilt")?"Testa mobile "+(++nm):(h("r")||h("g")||h("b"))?"PAR LED "+(++np):"Luce studio "+(++nd)});
+ if(!out.length){LXS.err="Non hai assegnato nessun canale: scegli cosa fa almeno un canale.";return lxUi()}
+ LX.fx=LX.fx.concat(out);LXS.err="";LXS.open.fx=true;LXS.wz=null;LXS.raw={};lxSave();lxUi()}
 function lxRun(fn,o){LXS.run=Object.assign({t0:performance.now()/1000,fn},o||{});lxUi()}
 function lxStop(){LXS.run=null;lxUi()}
 function lxCue(m,off){LXS.bo=false;lxRun(lxCueFn(m),{cue:m,t0:performance.now()/1000-(off||0),nm:"Effetto TV: "+DLB[m][0]})}
@@ -1361,8 +1369,8 @@ function lxTick(){if(!isAdmin||(!LXS.port&&adminMode!=="luci"&&!LXS.run))return;
  if(!LXS.bo)for(const k in LXS.raw)U[+k]=LXS.raw[k];
  LXS.fc++;if(now-LXS.ft>2){LXS.gs=LXS.gm||0;LXS.gm=0}if(now-LXS.ft>1){LXS.fps=Math.round(LXS.sent-LXS.t);LXS.t=LXS.sent;LXS.ft=now}
  lxPaint(st)}
-function lxPaint(st){if(adminMode!=="luci"||(LXS.fc&1))return;st.forEach((s,k)=>{const f=LX.fx[k],b=LXS.sw[f.id];if(!b)return;const has=r=>f.ch.some(x=>x.r===r),rgb=has("r")||has("g")||has("b"),mx=Math.max(...s.c);
- const c=rgb?s.c.map(v=>v*s.i):[s.i*mx,s.i*mx,s.i*mx*.9],R=c.map(v=>Math.round(40+215*v)),sg=R.join();if(b._s===sg)return;b._s=sg;b.style.background="rgb("+R+")";b.style.boxShadow="0 0 "+Math.round(26*Math.max(...c))+"px rgba("+R+",.9)"});
+function lxPaint(st){if(adminMode!=="luci"||(LXS.fc&1))return;st.forEach((s,k)=>{const f=LX.fx[k];if(!LXS.sw[f.id]&&!LXS.sb[f.id])return;const has=r=>f.ch.some(x=>x.r===r),rgb=has("r")||has("g")||has("b"),mx=Math.max(...s.c);
+ const c=rgb?s.c.map(v=>v*s.i):[s.i*mx,s.i*mx,s.i*mx*.9],R=c.map(v=>Math.round(40+215*v)),sg=R.join();[LXS.sw[f.id],LXS.sb[f.id]].forEach(b=>{if(!b||b._s===sg)return;b._s=sg;b.style.background="rgb("+R+")";b.style.boxShadow="0 0 "+Math.round(26*Math.max(...c))+"px rgba("+R+",.9)"})});
  const L=document.getElementById("lxfps");if(L)L.textContent=LXS.port?(LXS.fps+" invii/s · ritardo max "+Math.round(LXS.gs||0)+" ms"+((LXS.gs||0)>90?" ⚠ il computer è lento: possibile sfarfallio":"")):"simulatore"}
 const lxWait=ms=>new Promise(r=>setTimeout(r,ms));
 const lxLen=()=>Math.min(513,Math.max(25,1+LX.fx.reduce((a,f)=>Math.max(a,f.addr+f.ch.length-1),0),...Object.keys(LXS.raw).map(k=>+k+1)));
@@ -1391,7 +1399,7 @@ function lxSec(key,title,body,open){const d=el("details",{class:"lxd"},el("summa
 function lxDel(lbl,fn){const b=el("button",{class:"sec sm"},lbl);let a=0;b.addEventListener("click",()=>{if(!a){a=1;b.textContent="Sicuro?";setTimeout(()=>{a=0;b.textContent=lbl},3500);return}fn()});return b}
 const lxNext=()=>{const u=new Set();LX.fx.forEach(f=>{for(let k=0;k<f.ch.length;k++)u.add(f.addr+k)});let a=1;while(u.has(a))a++;return a};
 function lxSl(v,on,mx){const s=el("input",{type:"range",min:0,max:mx||100,value:v,class:"lxr"});s.addEventListener("input",()=>on(+s.value));return s}
-function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lxRoot;R.replaceChildren();
+function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};LXS.sb={};const R=lxRoot;R.replaceChildren();
  const on=!!LXS.port,run=LXS.run;
  R.append(el("div",{class:"card"},el("div",{class:"row"},el("b",{},"Luci DMX"),el("span",{class:"lxst"+(on?" on":"")},on?"● Collegato al cavo":"○ Solo simulatore")),
   el("p",{class:"mut"},on?"Le luci vere ricevono i comandi da questa pagina. Tieni questa scheda aperta.":"Per ora vedi le luci solo sullo schermo (prova). Per accendere quelle vere: collega il cavo al computer e premi «Collega cavo USB»."),
@@ -1402,16 +1410,46 @@ function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lx
   el("div",{class:"lxl"},el("span",{},"Master"),lxSl(Math.round(LXS.master*100),v=>{LXS.master=v/100})),
   run?el("div",{class:"row",style:"margin-top:10px"},el("span",{},"In corso: "+(run.nm||"programma")),el("button",{class:"sec sm",on:{click:lxStop}},"Ferma")):null,
   el("p",{class:"mut",id:"lxfps",style:"margin:6px 0 0;font-size:12px"},on?"":"simulatore")));
+ if(LXS.wz){const w=LXS.wz,c=w.ch,cd=el("div",{class:"card lxq"});
+  const mx=el("input",{type:"number",min:2,max:64,value:w.max,style:"width:80px"});mx.addEventListener("change",()=>{w.max=Math.max(2,Math.min(64,+mx.value||16));lxUi()});
+  const sl=el("input",{type:"range",min:0,max:255,value:w.val,class:"lxr"});sl.addEventListener("input",()=>{w.val=+sl.value;LXS.raw={[c]:w.val}});
+  const chips=el("div",{class:"chips wrap"});LXWR.forEach(([k,l])=>chips.append(el("button",{class:"chip"+((w.map[c]||"")===k&&(k||w.map[c]===""||w.map[c]===undefined&&0)?" on":""),on:{click:()=>{if(k)w.map[c]=k;else delete w.map[c];lxUi()}}},l)));
+  const ns=el("input",{type:"checkbox"});ns.checked=!!w.st[c];ns.addEventListener("change",()=>{w.st[c]=ns.checked});
+  cd.append(el("b",{},"🧭 Assistente: trova i canali"),el("p",{class:"mut"},"Ora il "+"canale "+c+" è acceso al massimo. Guarda le luci: cosa fa? Scegli qui sotto, poi vai al canale dopo."),
+   el("div",{class:"lxbig"},"Canale "+c+" / "+w.max),el("div",{class:"lxl"},el("span",{},"Valore"),sl),chips,
+   el("label",{class:"row",style:"justify-content:flex-start"},ns,el("span",{},"Questo canale è il primo di una luce nuova")),
+   el("div",{class:"row"},el("button",{class:"sec",on:{click:()=>lxWzGo(c-1)}},"◀ Indietro"),el("button",{on:{click:()=>{if(c>=w.max){LXS.raw={}}else lxWzGo(c+1)}}},c>=w.max?"Ultimo canale":"Avanti ▶")),
+   el("div",{class:"lxl"},el("span",{},"Provo fino al canale"),mx),
+   el("p",{class:"mut"},"Assegnati finora: "+(Object.keys(w.map).sort((a,b)=>a-b).map(k=>k+"="+(LXWR.find(x=>x[0]===w.map[k])||["",""])[1]).join(", ")||"nessuno")),
+   el("div",{class:"row"},el("button",{class:"sec",on:{click:lxWzClose}},"Annulla"),el("button",{on:{click:lxWzDone}},"✔ Crea le luci")));
+  R.append(cd);return R}
  if(!LX.fx.length){const q=el("div",{class:"card lxq"},el("b",{},"Iniziamo: che luci hai?"),el("p",{class:"mut"},"Tocca il tipo di luce e quante ne hai. Le metto in fila sui canali; poi puoi correggere il numero del canale in modo che sia uguale a quello impostato sulla centralina."));
   const n=el("input",{type:"number",min:1,max:32,value:1,style:"width:80px"});
   const add=t=>{const c=Math.max(1,Math.min(32,+n.value||1)),T=LXT.find(x=>x.k===t),nm={dim:"Luce studio",rgbd:"PAR LED",p6:"PAR LED",p7:"PAR LED",mh:"Testa mobile"}[t];for(let i=0;i<c;i++)LX.fx.push({id:lxId(),name:nm+(c>1?" "+(i+1):""),addr:lxNext(),ch:T.r.map(r=>({r,d:0}))});LXS.open.fx=true;lxSave();lxUi()};
-  q.append(el("div",{class:"lxl"},el("span",{},"Quante?"),n),el("div",{class:"lxtiles"},
+  q.append(el("div",{class:"lxl"},el("span",{},"Quante?"),n),el("button",{class:"sec",on:{click:lxWzOpen}},"🧭 Non so i canali: assistente guidato"),el("div",{class:"lxtiles"},
    el("button",{on:{click:()=>add("dim")}},"💡 Luce da studio"),el("button",{on:{click:()=>add("rgbd")}},"🔴 PAR LED (4 canali)"),el("button",{on:{click:()=>add("p7")}},"🔴 PAR LED (7 canali, con programmi)"),el("button",{on:{click:()=>add("p6")}},"🔴 PAR LED (6 canali)"),el("button",{on:{click:()=>add("mh")}},"🎯 Testa mobile")));
   R.append(q);return R}
 
+
+ /* banco luci (come i scanner della centralina) */
+ {const per=12,pages=Math.max(1,Math.ceil(LX.fx.length/per));if(LXS.bank>=pages)LXS.bank=0;
+  const tgt=()=>LXS.sel.length?LX.fx.filter(f=>LXS.sel.includes(f.id)):LX.fx,dk=el("div",{class:"lxdesk"}),bank=el("div",{class:"lxbank"}),side=el("div",{class:"lxside"});
+  LX.fx.slice(LXS.bank*per,LXS.bank*per+per).forEach((f,k)=>{const ix=LXS.bank*per+k,b=el("button",{class:"lxs"+(LXS.sel.includes(f.id)?" sel":"")},el("b",{},String(ix+1)),el("small",{},f.name));LXS.sb[f.id]=b;
+   b.addEventListener("click",()=>{const m=LXS.man[f.id]||(LXS.man[f.id]={i:0,c:[1,1,1]});LXS.bo=false;LXS.run=null;lxFade([f.id],{i:m.i>.02?0:1,c:m.c});LXS.sel=[f.id];lxUi()});bank.append(b)});
+  const hd=el("div",{class:"row"},el("b",{},"🎚 Banco luci"),el("span",{},pages>1?el("button",{class:"sec sm",on:{click:()=>{LXS.bank=(LXS.bank+1)%pages;lxUi()}}},"Pagina "+(LXS.bank+1)+"/"+pages+" ▶"):null," ",el("button",{class:"sec sm",on:{click:()=>{LXS.sel=[];lxUi()}}},"Seleziona tutte")));
+  const T=tgt(),one=T.length===1?T[0]:null,avg=T.reduce((a,f)=>a+(LXS.man[f.id]?LXS.man[f.id].i:0),0)/(T.length||1);
+  side.append(el("b",{},one?one.name:"Tutte le luci"),el("div",{class:"lxl"},el("span",{},"Luce"),lxSl(Math.round(avg*100),v=>{LXS.run=null;LXS.tw=null;T.forEach(f=>{const m=LXS.man[f.id]||(LXS.man[f.id]={i:0,c:[1,1,1]});m.i=v/100})})));
+  const cp=el("input",{type:"color",value:lxToHex((one&&LXS.man[one.id]||{c:[1,1,1]}).c),class:"lxcol"});cp.addEventListener("input",()=>{LXS.run=null;LXS.tw=null;T.forEach(f=>{const m=LXS.man[f.id]||(LXS.man[f.id]={i:0,c:[1,1,1]});m.c=lxHex(cp.value)})});
+  const dots=el("div",{class:"lxdots"});["#ffffff","#ff2030","#ff7a00","#f2b94b","#22d36b","#2a4bff","#9b3dff","#ff4fa3"].forEach(c=>dots.append(el("button",{class:"lxdot",style:"background:"+c,on:{click:()=>{LXS.run=null;LXS.bo=false;lxFade(T.map(f=>f.id),{i:1,c:lxHex(c)});cp.value=c}}})));
+  side.append(el("div",{class:"lxl"},el("span",{},"Colore"),cp),dots);
+  if(one){const cp2=one.ch.find(x=>x.r==="pan"),ct=one.ch.find(x=>x.r==="tilt");
+   if(cp2&&ct){const xy=el("div",{class:"lxxy"}),dot=el("i",{});xy.append(dot);const pos=()=>{dot.style.left=(cp2.d||0)/255*100+"%";dot.style.top=(255-(ct.d||0))/255*100+"%"};pos();const mv=e=>{const r=xy.getBoundingClientRect();cp2.d=Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*255);ct.d=255-Math.round(Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*255);pos()};
+    xy.addEventListener("pointerdown",e=>{e.preventDefault();xy.setPointerCapture(e.pointerId);xy._d=1;mv(e)});xy.addEventListener("pointermove",e=>{if(xy._d)mv(e)});["pointerup","pointercancel"].forEach(n=>xy.addEventListener(n,()=>{if(xy._d){xy._d=0;lxSave()}}));side.append(el("div",{class:"lxl"},el("span",{},"Posizione"),xy))}
+   one.ch.forEach(x=>{if(!["str","aut","asp","spd","col","gob"].includes(x.r))return;const lb={str:"Strobo",aut:"Auto",asp:"Vel. auto",spd:"Vel. mov.",col:"Ruota colori",gob:"Gobo"}[x.r],v=el("b",{},String(x.d||0)),sl=el("input",{type:"range",min:0,max:255,value:x.d||0,class:"lxr"});sl.addEventListener("input",()=>{x.d=+sl.value;v.textContent=sl.value});sl.addEventListener("change",lxSave);side.append(el("div",{class:"lxl"},el("span",{},lb),sl,v))})}
+  dk.append(bank,side);R.append(el("div",{class:"card"},hd,el("p",{class:"mut",style:"margin:4px 0 8px"},"Tocca un numero per accendere/spegnere quella luce: i comandi a fianco agiscono sulla luce scelta."),dk))}
  /* pulsantiera */
  if(!LX.pd)LX.pd=LXPD();
- const pb=el("div",{class:"card"}),ph=el("div",{class:"row"},el("b",{},"🎛 Pulsantiera"),el("button",{class:"sec sm",on:{click:()=>{LXS.edit=!LXS.edit;lxUi()}}},LXS.edit?"Fine modifica":"✎ Modifica"));
+ const pb=el("div",{class:"card"}),ph=el("div",{class:"row"},el("b",{},"🎛 Pulsantiera"),el("span",{},LXS.live?null:el("button",{class:"sec sm",on:{click:()=>{LXS.live=true;LXS.edit=false;lxUi()}}},"▶ Live")," ",LXS.live?el("button",{class:"sec sm",on:{click:()=>{LXS.live=false;lxUi()}}},"Esci da Live"):el("button",{class:"sec sm",on:{click:()=>{LXS.edit=!LXS.edit;lxUi()}}},LXS.edit?"Fine modifica":"✎ Modifica")));
  pb.append(ph);
  const ch=el("div",{class:"chips wrap"});ch.append(el("button",{class:"chip"+(!LXS.sel.length?" on":""),on:{click:()=>{LXS.sel=[];lxUi()}}},"Tutte le luci"));
  LX.fx.forEach(f=>ch.append(el("button",{class:"chip"+(LXS.sel.includes(f.id)?" on":""),on:{click:()=>{LXS.sel=LXS.sel.includes(f.id)?LXS.sel.filter(x=>x!==f.id):LXS.sel.concat(f.id);lxUi()}}},f.name)));
@@ -1428,7 +1466,7 @@ function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lx
   const fields=el("div",{});const upd=()=>{fields.replaceChildren(...({col:[cc],an:[ef,cc],sc:[sc2],sq:[sq2],fl:[cc],off:[],tv:[tm]})[tp.value])};tp.addEventListener("change",upd);upd();
   pb.append(el("div",{class:"lxadd"},el("b",{},"Nuovo pulsante"),tp,nm,fields,el("button",{on:{click:()=>{const t=tp.value,q={id:lxId(),t,name:nm.value.trim()||tp.options[tp.selectedIndex].text,col:cc.value};if(t==="an"){q.a=ef.value;q.sp=1}if(t==="sc"){q.id2=sc2.value;if(!q.id2)return}if(t==="sq"){q.id2=sq2.value;if(!q.id2)return}if(t==="tv")q.m=tm.value;LX.pd.push(q);lxSave();lxUi()}}},"Aggiungi pulsante")))}
  else if(run&&run.pad)pb.append(el("div",{class:"row",style:"margin-top:8px"},el("span",{},"In corso: "+run.nm),el("button",{class:"sec sm",on:{click:lxStop}},"Ferma")));
- R.append(pb);
+ R.append(pb);if(LXS.live){R.className="lx live";return R}R.className="lx";
  /* manuale */
  const man=el("div",{});LX.fx.forEach(f=>{const m=LXS.man[f.id]||(LXS.man[f.id]={i:0,c:[1,1,1]}),has=r=>f.ch.some(x=>x.r===r),rgb=has("r")||has("g")||has("b");
   const row=el("div",{class:"lxf"},(()=>{const b=el("div",{class:"lxb sm"});LXS.sw[f.id]=b;return el("div",{class:"lxh"},b,el("b",{},f.name),el("span",{class:"mut"},"canale "+f.addr))})(),
@@ -1442,7 +1480,7 @@ function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lx
   f.ch.forEach(x=>{if(!["str","aut","asp","spd","col","gob"].includes(x.r))return;const lb={str:"Strobo",aut:"Auto",asp:"Vel. auto",spd:"Vel. mov.",col:"Ruota colori",gob:"Gobo"}[x.r],v=el("b",{},String(x.d||0)),sl=el("input",{type:"range",min:0,max:255,value:x.d||0,class:"lxr"});sl.addEventListener("input",()=>{x.d=+sl.value;v.textContent=sl.value});sl.addEventListener("change",lxSave);row.append(el("div",{class:"lxl"},el("span",{},lb),sl,v))});
   man.append(row)});
  man.append(el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>{LX.fx.forEach(f=>{LXS.man[f.id]={i:1,c:[1,1,1]}});LXS.run=null;lxUi()}}},"Tutte al massimo"),el("button",{class:"sec sm",on:{click:()=>{LXS.man={};LXS.run=null;lxUi()}}},"Tutte spente")));
- if(LX.fx.length)R.append(lxSec("man","💡 Accendi le luci",man,true));
+ if(LX.fx.length)R.append(lxSec("man","💡 Controllo dettagliato di ogni luce",man,false));
  /* canali singoli */
  const rw=el("div",{});const ifs=el("select",{});[["ftdi","Cavo USB economico (tipo Open DMX)"],["pro","Interfaccia Pro (tipo Enttec DMX USB Pro)"]].forEach(([v,l])=>ifs.append(el("option",{value:v,selected:LX.iface===v?"":null},l)));ifs.addEventListener("change",()=>{LX.iface=ifs.value;lxSave();if(LXS.port)LXS.err="Scollega e ricollega il cavo per applicare il cambio.";lxUi()});
  rw.append(el("label",{class:"mut"},"Tipo di cavo/interfaccia"),ifs,el("div",{class:"lxl"},el("span",{},"Dissolvenza pulsanti"),(()=>{const f=lxSl(Math.round((LX.fade==null?.5:LX.fade)*10),v=>{LX.fade=v/10},30);f.addEventListener("change",lxSave);return f})(),el("small",{},"0–3 s")),el("label",{class:"mut"},"Se le luci sfarfallano"),(()=>{const q=el("select",{});[["n","Normale (più veloce)"],["m","Massima stabilità (più lenta, consigliata col cavo economico)"]].forEach(([v,l])=>q.append(el("option",{value:v,selected:(LX.stab||"n")===v?"":null},l)));q.addEventListener("change",()=>{LX.stab=q.value;lxSave()});return q})(),el("p",{class:"mut"},"Il numero «ritardo max» in alto dice quanto il computer è lento a mandare i dati: sopra ~90 ms il cavo economico può sfarfallare. Chiudi le altre schede/programmi, usa il computer collegato alla corrente."),el("button",{class:"sec sm",on:{click:()=>lxConnect(true)}},"Scegli un altro dispositivo USB"));const pg=LXS.page,st=el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>{LXS.page=Math.max(0,pg-1);lxUi()}}},"◀"),el("span",{},"Canali "+(pg*8+1)+" – "+(pg*8+8)),el("button",{class:"sec sm",on:{click:()=>{LXS.page=Math.min(63,pg+1);lxUi()}}},"▶"));rw.append(st);
@@ -1461,6 +1499,7 @@ function lxBuild(){if(!lxRoot)lxRoot=el("div",{class:"lx"});LXS.sw={};const R=lx
   fo.append(el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>{f.ch.push({r:"oth",d:0});lxSave();lxUi()}}},"+ canale"),lxDel("Elimina luce",()=>{LX.fx.splice(ix,1);lxSave();lxUi()})));
   pt.append(fo)});
  const ts=el("select",{});LXT.forEach(t=>ts.append(el("option",{value:t.k},t.n)));const tn=el("input",{placeholder:"Nome (es. PAR sinistra)"}),ta=el("input",{type:"number",min:1,max:512,value:lxNext()});
+ pt.append(el("button",{class:"sec",on:{click:lxWzOpen}},"🧭 Assistente guidato: trova i canali"));
  pt.append(el("div",{class:"lxadd"},el("b",{},"Aggiungi luce"),ts,tn,el("label",{class:"mut"},"Primo canale"),ta,el("button",{on:{click:()=>{const t=LXT.find(x=>x.k===ts.value);LX.fx.push({id:lxId(),name:tn.value.trim()||t.n.split(" (")[0].split(" –")[0],addr:Math.max(1,Math.min(512,+ta.value||1)),ch:t.r.map(r=>({r,d:0}))});LXS.open.fx=true;lxSave();lxUi()}}},"Aggiungi")));
  pt.append(el("p",{class:"mut"},"Inserisci le luci con gli stessi indirizzi che hai già impostato sulla centralina. Per le teste mobili apri la luce e scegli cosa fa ogni canale (dal manuale della testa)."));
  R.append(lxSec("fx","⚙ Le mie luci e i canali",pt,!LX.fx.length));
