@@ -1515,10 +1515,10 @@ async function isGo(e,size){const regs=isRegs(e).filter(r=>r.st!=="no");if(!regs
  try{await db.doc("ath/cat").set({list:mergeList("cat",list),t:Date.now()})}catch(er){m+=" I nomi non sono stati salvati: pubblica le regole di Firestore."}return m}
 function isChips(arr,on,onx){return el("div",{class:"chips wrap"},arr.map((x,i)=>el("span",{class:"chip on isx"},x,el("b",{on:{click:()=>onx(i)}}," ×"))))}
 function isTxt(e,k,ph,o){const i=el("input",{value:e[k]||"",placeholder:ph,...o});i.addEventListener("change",()=>isUp(e,{[k]:i.value.trim()}));return i}
-function isTabSet(e){const R=el("div",{}),stage=e.kind==="stage",C=el("div",{class:"card"}),sec=(t,...k)=>R.append(el("div",{class:"card"},el("b",{},t),...k));
+function isTabSet(e){const R=el("div",{}),stage=e.kind==="stage",C=el("div",{class:"card"}),sec=(t,...k)=>{const d=el("details",{class:"card isg"},el("summary",{},el("b",{},t)),...k);d.open=!!IS.open["s"+t];d.addEventListener("toggle",()=>{IS.open["s"+t]=d.open});R.append(d)};
  const dt=(k,v)=>{const i=el("input",{type:"date",value:v||""});i.addEventListener("change",()=>{if(k==="date")isUp(e,{date:i.value});else if(k==="from")isUp(e,{from:i.value?new Date(i.value+"T00:00:00").getTime():Date.now()});else isUp(e,{to:i.value?new Date(i.value+"T23:59:59").getTime():4102444800000})});return i};
  const iso=ms=>{try{if(!ms||ms>=4e12)return"";const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}catch(x){return""}};
- sec("Informazioni",el("label",{class:"mut"},"Nome"),isTxt(e,"name","Nome evento",{maxlength:"80"}),el("label",{class:"mut"},"Data "+(stage?"dello stage":"della gara")+" (serve per calcolare l’età)"),dt("date",e.date),el("label",{class:"mut"},"Luogo"),isTxt(e,"place","Città / palazzetto",{maxlength:"80"}),
+ IS.open["sInformazioni"]===undefined&&(IS.open["sInformazioni"]=true);sec("Informazioni",el("label",{class:"mut"},"Nome"),isTxt(e,"name","Nome evento",{maxlength:"80"}),el("label",{class:"mut"},"Data "+(stage?"dello stage":"della gara")+" (serve per calcolare l’età)"),dt("date",e.date),el("label",{class:"mut"},"Luogo"),isTxt(e,"place","Città / palazzetto",{maxlength:"80"}),
   el("label",{class:"mut"},"Quota (testo libero, es. 25 € a coppia)"),isTxt(e,"fee","",{maxlength:"80"}),el("label",{class:"mut"},"Informazioni per gli iscritti"),(()=>{const t=el("textarea",{rows:"4",maxlength:"800",placeholder:"Orari, regolamento, come si paga…"},e.info||"");t.addEventListener("change",()=>isUp(e,{info:t.value.trim()}));return t})());
  sec("Quando si può iscrivere",el("p",{class:"mut",style:"margin:4px 0"},"Il sistema apre e chiude da solo nelle date scelte, anche mesi prima."),el("label",{class:"mut"},"Apre il"),dt("from",iso(e.from)),el("label",{class:"mut"},"Chiude il (a mezzanotte)"),dt("to",iso(e.to)),
   el("button",{class:"full"+(e.open?"":" sec"),on:{click:()=>isUp(e,{open:!e.open})}},e.open?"Iscrizioni attive ✓ (tocca per spegnere)":"Iscrizioni spente (tocca per attivare)"));
@@ -1544,8 +1544,7 @@ function isTabSet(e){const R=el("div",{}),stage=e.kind==="stage",C=el("div",{cla
   el("div",{class:"chips wrap"},ISC_OPEN.filter(p=>!O.some(o=>o.n===p[0])).map(p=>el("button",{class:"chip",on:{click:()=>isUp(e,{opens:[...O,{id:isRid(),n:p[0],a:p[1],b:p[2]}]})}},"+ "+p[0])),el("button",{class:"chip",on:{click:()=>isUp(e,{opens:[...O,{id:isRid(),n:"Open",a:0,b:99}]})}},"+ Personalizzata")));
  const nsI=el("input",{type:"number",inputmode:"numeric",value:e.numStart||1,style:"max-width:90px"}),mg=el("input",{type:"number",inputmode:"numeric",value:e.minG||3,style:"max-width:90px"});nsI.addEventListener("change",()=>isUp(e,{numStart:Math.max(1,parseInt(nsI.value)||1)}));mg.addEventListener("change",()=>isUp(e,{minG:Math.max(1,parseInt(mg.value)||3)}));
  sec("Numeri e minimi",el("div",{class:"row"},el("span",{class:"mut"},"Primo numero"),nsI),el("div",{class:"row"},el("span",{class:"mut"},"Minimo per categoria"),mg),el("p",{class:"mut"},"Sotto il minimo la categoria è segnata in arancione e puoi unirla a un’altra."));
- sec("Zona delicata",el("p",{class:"mut",style:"margin:4px 0"},"A fine evento cancella le iscrizioni: contengono dati personali."),
-  IS.conf==="del"?el("div",{},el("p",{class:"err"},"Elimino evento e "+isRegs(e).length+" iscrizioni?"),el("div",{class:"row"},el("button",{class:"sec",on:{click:()=>{IS.conf="";render()}}},"No"),el("button",{on:{click:()=>{IS.conf="";isDelEv(e)}}},"Sì, elimina tutto"))):el("button",{class:"sec full",on:{click:()=>{IS.conf="del";render()}}},"Elimina evento e iscrizioni"));
+
  return R}
 function isRow(e,r,G){const age=isAge(e,r),ent=isEnt(e,r),b=el("div",{class:"card isrow"+(r.st==="no"?" no":"")});
  b.append(el("div",{class:"row"},el("span",{class:"num2"},r.num||"–"),el("div",{style:"flex:1;min-width:0"},el("b",{},isNm(r)),el("div",{class:"mut",style:"font-size:13px"},[r.sc,e.kind==="stage"?r.cl:"Classe "+r.cl,age!=null?age+" anni":"",r.em,r.ph].filter(Boolean).join(" · ")))),
@@ -1644,17 +1643,25 @@ function isTabLink(e){const R=el("div",{}),L=pubLink("#iscriviti/"+e.id),st=isSt
   navigator.share?el("button",{class:"full sec",on:{click:()=>{navigator.share({title:e.name,text:"Iscriviti: "+e.name,url:L}).catch(()=>{})}}},"Condividi"):null));
  const LL=pubLink("#iscriviti");R.append(el("div",{class:"card"},el("b",{},"Link con tutti gli eventi aperti"),el("div",{class:"row"},el("code",{style:"word-break:break-all"},LL),copyBtn(LL))));
  R.append(el("div",{class:"card"},el("b",{},"Cosa vede chi si iscrive"),el("p",{class:"mut",style:"margin:4px 0 0"},"Nomi, anno di nascita, classe, specialità, contatto e consenso. Il sistema calcola da solo la categoria e la fa vedere subito. Può modificare o annullare finché le iscrizioni sono aperte.")));return R}
+function isDet(t,body,key,open){const d=el("details",{class:"card isg"},el("summary",{},el("b",{},t)),body);if(IS.open[key]===undefined)IS.open[key]=!!open;d.open=!!IS.open[key];d.addEventListener("toggle",()=>{IS.open[key]=d.open});return d}
 function isAdmin2(){const e=isCur(),R=el("div",{class:"isc"});isStart();
- R.append(el("div",{class:"row"},el("h2",{style:"margin:6px 0"},"📝 Iscrizioni online")));
- const ch=el("div",{class:"chips"},ISV.map(x=>el("button",{class:"chip"+(x.id===IS.id?" on":""),on:{click:()=>{IS.id=x.id;save("zenit_isid",x.id);IS.tab="iscritti";IS.msg="";render()}}},(x.kind==="stage"?"🎓 ":"🏆 ")+x.name)));
- if(ISV.length)R.append(ch);
+ R.append(el("h2",{style:"margin:6px 0"},"📝 Iscrizioni online"));
  if(IS.msg)R.append(el("p",{class:IS.msg.startsWith("Non")||IS.msg.startsWith("Err")||IS.msg.startsWith("Salv")?"err":"mut"},IS.msg));
- R.append(el("div",{class:"card"},el("b",{},ISV.length?"Nuovo evento":"Crea il primo evento"),el("p",{class:"mut",style:"margin:4px 0"},"Scegli cosa organizzi: poi imposti date, classi ed età."),
-  el("div",{class:"row"},el("button",{on:{click:()=>isNew("gara")}},"🏆 Gara"),el("button",{on:{click:()=>isNew("stage")}},"🎓 Stage"))));
- if(!e)return R;
- const T=[["iscritti","Iscritti"],["num","Numeri"],["cat","Categorie"],["ora","Orari"],["ctl","Controlli"],["link","Link"],["imp","Impostazioni"]],C=isChk(e,isRegs(e)).filter(c=>c.t==="w").length;
- R.append(el("div",{class:"chips"},T.map(([k,l])=>el("button",{class:"chip"+(IS.tab===k?" on":""),on:{click:()=>{IS.tab=k;IS.msg="";IS.mv=null;render()}}},l+(k==="ctl"&&C?" ("+C+")":"")))));
- R.append(({iscritti:isTabList,num:isTabNum,cat:isTabCat,ora:isTabTime,ctl:isTabCtl,link:isTabLink,imp:isTabSet})[IS.tab](e));return R}
+ const nuovo=()=>el("div",{class:"card"},el("b",{},"Cosa organizzi?"),el("div",{class:"row",style:"margin-top:8px"},el("button",{on:{click:()=>{IS.nw=0;isNew("gara")}}},"🏆 Gara"),el("button",{on:{click:()=>{IS.nw=0;isNew("stage")}}},"🎓 Stage"),ISV.length?el("button",{class:"sec",on:{click:()=>{IS.nw=0;render()}}},"Annulla"):null));
+ if(!e||IS.nw){R.append(nuovo());if(!e)return R}
+ const sl=el("select",{});ISV.forEach(x=>sl.append(el("option",{value:x.id,selected:x.id===IS.id?"":null},(x.kind==="stage"?"🎓 ":"🏆 ")+x.name)));
+ sl.addEventListener("change",()=>{IS.id=sl.value;save("zenit_isid",sl.value);IS.tab="iscritti";IS.msg="";IS.nw=0;render()});
+ R.append(el("div",{class:"card"},el("div",{class:"row"},ISV.length>1?sl:el("b",{style:"flex:1"},(e.kind==="stage"?"🎓 ":"🏆 ")+e.name),el("button",{class:"sec sm",on:{click:()=>{IS.nw=1;render()}}},"＋ Nuovo")),
+  el("div",{class:"row",style:"margin-top:6px"},el("span",{class:"mut",style:"flex:1"},({open:"✓ Iscrizioni aperte",soon:"Aprono il "+isDt(e.from),end:"Iscrizioni chiuse",off:"Iscrizioni spente"})[isState(e)]),
+   IS.conf==="del"?el("span",{},el("button",{class:"sec sm",on:{click:()=>{IS.conf="";render()}}},"No")," ",el("button",{class:"sm",on:{click:()=>{IS.conf="";isDelEv(e)}}},"Sì, elimina evento e "+isRegs(e).length+" iscrizioni")):el("button",{class:"sec sm",on:{click:()=>{IS.conf="del";render()}}},"🗑 Elimina"))));
+ const T=[["iscritti","Iscritti"],["cat","Categorie e orari"],["link","Link"],["imp","Impostazioni"]];
+ R.append(el("div",{class:"chips"},T.map(([k,l])=>el("button",{class:"chip"+(IS.tab===k?" on":""),on:{click:()=>{IS.tab=k;IS.msg="";IS.mv=null;render()}}},l))));
+ if(IS.tab==="iscritti"){const C=isChk(e,isRegs(e)),w=C.filter(c=>c.t==="w").length,L=isTabList(e);R.append(L);
+  R.append(isDet("📊 Numeri e statistiche",isTabNum(e),"dNum",false),isDet("⚠ Controlli"+(w?" ("+w+")":""),isTabCtl(e),"dCtl",w>0))}
+ else if(IS.tab==="cat"){R.append(isTabCat(e),isDet("🕒 Orari della giornata",isTabTime(e),"dOra",true))}
+ else if(IS.tab==="link")R.append(isTabLink(e));
+ else R.append(isTabSet(e));
+ return R}
 
 const onErr=e=>{dbErr=(e&&e.code)||"errore";render()};
 function startApp(admin){
