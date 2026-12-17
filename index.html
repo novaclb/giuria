@@ -1367,7 +1367,8 @@ const isAge=(e,r)=>{const y=[r.a,r.b].filter(p=>p&&+p.y).map(p=>isYr(e)-p.y);if(
 function isEnt(e,r){
  if(r.mv&&r.mv.length)return r.mv.map(n=>({n,o:[99,0,0]}));
  const age=isAge(e,r),B=e.bands||[],bi=age==null?-1:B.findIndex(b=>age>=b.a&&age<=b.b),bn=bi<0?"Fuori fascia":B[bi].n,ci=(e.classes||[]).indexOf(r.cl),out=[],O=e.opens||[];
- if(e.kind==="stage")out.push({n:bn+" · "+r.cl,o:[0,bi<0?99:bi,Math.max(0,ci)]});
+ if(!r.cl){}
+ else if(e.kind==="stage")out.push({n:bn+" · "+r.cl,o:[0,bi<0?99:bi,Math.max(0,ci)]});
  else(r.ds||[]).forEach(d=>out.push({n:d+" · "+bn+" · Classe "+r.cl,o:[Math.max(0,(e.disc||[]).indexOf(d)),bi<0?99:bi,Math.max(0,ci)]}));
  (r.op||[]).forEach(id=>{const k=O.findIndex(o=>o.id===id);if(k>=0&&age!=null&&age>=O[k].a&&age<=O[k].b)out.push({n:O[k].n,o:[90,k,0]})});
  const mg=e.mg||{};return out.map(x=>({n:mg[x.n]||x.n,o:x.o}))}
@@ -1408,9 +1409,10 @@ function regVal(e,f){
  const yr=isYr(e),okN=x=>x.f.trim().length>=2&&x.l.trim().length>=2,okY=x=>{const y=+x.y;return y>=1930&&y<=yr-3};
  if(!okN(f.a))return"Scrivi nome e cognome del primo atleta.";if(!okY(f.a))return"Controlla l’anno di nascita del primo atleta (4 cifre, es. 2012).";
  if(f.mode==="coppia"){if(!okN(f.b))return"Scrivi nome e cognome del secondo atleta.";if(!okY(f.b))return"Controlla l’anno di nascita del secondo atleta."}
- if(!f.cl)return e.kind==="stage"?"Scegli il tuo livello.":"Scegli la classe.";
- {const ag=isAge(e,{a:{y:+f.a.y},b:f.mode==="coppia"?{y:+f.b.y}:null});if(!isAllowed(e,ag).includes(f.cl))return"Questa classe non è disponibile per la tua età: scegline un’altra."}
- if(e.kind!=="stage"&&!f.ds.length)return"Scegli almeno una specialità.";
+ const soloOpen=!f.cl&&f.op.length>0;
+ if(!f.cl&&!soloOpen)return(e.kind==="stage"?"Scegli il tuo livello":"Scegli la classe")+(e.opens&&e.opens.length?" oppure almeno una categoria Open.":".");
+ if(f.cl){const ag=isAge(e,{a:{y:+f.a.y},b:f.mode==="coppia"?{y:+f.b.y}:null});if(!isAllowed(e,ag).includes(f.cl))return"Questa classe non è disponibile per la tua età: scegline un’altra."}
+ if(e.kind!=="stage"&&f.cl&&!f.ds.length)return"Scegli almeno una specialità.";
  if(!f.em.trim()&&!f.ph.trim())return"Scrivi almeno una email o un telefono, così ti possiamo avvisare.";
  if(f.em.trim()&&!/^\S+@\S+\.\S+$/.test(f.em.trim()))return"L’email non sembra corretta.";
  const minor=[f.a,f.mode==="coppia"?f.b:null].some(p=>p&&yr-p.y<18);if(minor&&!f.par)return"Per i minorenni serve il consenso del genitore o tutore.";
@@ -1446,7 +1448,7 @@ function regView(){
    d.fake?null:el("div",{},el("p",{class:"mut",style:"margin:0 0 4px"},"Sei iscritto in:"),el("div",{class:"chips wrap"},(d.ent||[]).map(x=>el("span",{class:"chip"},x.n)))),
    el("p",{class:"mut"},"Gli organizzatori ti contatteranno per conferma"+(e.fee?" e pagamento":"")+". Puoi modificare o annullare finché le iscrizioni sono aperte."),
    el("button",{class:"full",on:{click:()=>{RF=null;render()}}},"Fatto"),st==="open"?el("button",{class:"full sec",on:{click:()=>{RF=regNew(e);render()}}},"Iscrivi un’altra coppia/atleta"):null));return root}
- if(mine.length&&!(RF&&!RF.done)){root.append(el("h3",{},"Le tue iscrizioni"));mine.forEach(r=>root.append(el("div",{class:"card"},el("b",{},isNm(r)),el("div",{class:"mut"},"Classe/livello "+r.cl+(r.ds&&r.ds.length?" · "+r.ds.join(", "):"")),
+ if(mine.length&&!(RF&&!RF.done)){root.append(el("h3",{},"Le tue iscrizioni"));mine.forEach(r=>root.append(el("div",{class:"card"},el("b",{},isNm(r)),el("div",{class:"mut"},(r.cl?"Classe/livello "+r.cl:"Solo categorie Open")+(r.ds&&r.ds.length?" · "+r.ds.join(", "):"")),
    el("div",{class:"chips wrap"},isEnt(e,r).map(x=>el("span",{class:"chip"},x.n))),
    el("div",{class:"mut"},r.st==="ok"?"✓ Confermata dagli organizzatori":r.st==="no"?"✕ Non accettata: contatta gli organizzatori":"In attesa di conferma"),
    st==="open"?el("div",{class:"row"},el("button",{class:"sec sm",on:{click:()=>{RF=regFromDoc(r);render()}}},"Modifica"),(()=>{let a=0;const b=el("button",{class:"sec sm"},"Annulla iscrizione");b.addEventListener("click",async()=>{if(!a){a=1;b.textContent="Sicuro? Tocca ancora";setTimeout(()=>{a=0;b.textContent="Annulla iscrizione"},3500);return}try{await db.doc("iscrreg/"+r.id).delete();RGL=RGL.filter(x=>x!==r.id);save("zenit_myreg",JSON.stringify(RGL));RGM=RGM.filter(x=>x.id!==r.id);render()}catch(x){b.textContent="Non riuscito"}});return b})()):null)))}
@@ -1468,10 +1470,10 @@ function regForm(e){
   sel(stage?(e.acts||[]).map(a=>[a.n,a.n]):(e.disc||[]).map(d=>[d,d]),f.ds,v=>{f.ds=f.ds.includes(v)?f.ds.filter(x=>x!==v):f.ds.concat(v)},true))}
  const fillDyn=()=>{const prev={a:{...f.a,y:+f.a.y},b:two?{...f.b,y:+f.b.y}:null,cl:f.cl,ds:f.ds,op:[]},age=(+f.a.y>1900&&(!two||+f.b.y>1900))?isAge(e,prev):null,O=(e.opens||[]).filter(o=>age!=null&&age>=o.a&&age<=o.b);
   dynC.replaceChildren();{const al=isAllowed(e,age);if(f.cl&&!al.includes(f.cl))f.cl="";dynC.append(el("div",{class:"hh"},stage?"Il tuo livello":"Classe"+(two?" della coppia":"")),sel(al.map(c=>[c,stage?c:"Classe "+c]),f.cl,v=>{f.cl=v}));
-   if(!stage)dynC.append(el("p",{class:"mut",style:"margin:0"},age!=null&&al.length<(e.classes||[]).length?"Per la tua età sono disponibili solo queste classi. Per le coppie conta la classe più alta tra i due.":"Per le coppie conta la classe più alta tra i due."))}
+   if(!stage)dynC.append(el("p",{class:"mut",style:"margin:0"},age!=null&&(al.length<(e.classes||[]).length?"Per la tua età sono disponibili solo queste classi. ":"")+"Per le coppie conta la classe più alta tra i due."+((e.opens||[]).length?" La classe è facoltativa se scegli una categoria Open qui sotto.":"")))}
   dynA.replaceChildren();
-  if(O.length)dynA.append(el("div",{class:"hh"},"Categorie Open (facoltative)"),sel(O.map(o=>[o.id,o.n]),f.op.filter(id=>O.some(o=>o.id===id)),v=>{f.op=f.op.includes(v)?f.op.filter(x=>x!==v):f.op.concat(v)},true));
-  if(age!=null&&f.cl&&(stage||f.ds.length)){const pe=isEnt(e,{...prev,op:f.op});dynA.append(el("div",{class:"card isprev"},el("div",{class:"mut"},"Ti iscrivo in (calcolato in automatico, "+age+" anni):"),el("div",{class:"chips wrap"},pe.map(x=>el("span",{class:"chip on"},x.n)))))}
+  if(O.length)dynA.append(el("div",{class:"hh"},"Categorie Open (puoi iscriverti anche solo a queste, senza scegliere la classe)"),sel(O.map(o=>[o.id,o.n]),f.op.filter(id=>O.some(o=>o.id===id)),v=>{f.op=f.op.includes(v)?f.op.filter(x=>x!==v):f.op.concat(v)},true));
+  {const pe=age!=null&&(f.op.length||(f.cl&&(stage||f.ds.length)))?isEnt(e,{...prev,op:f.op}):[];if(pe.length)dynA.append(el("div",{class:"card isprev"},el("div",{class:"mut"},"Ti iscrivo in (calcolato in automatico, "+age+" anni):"),el("div",{class:"chips wrap"},pe.map(x=>el("span",{class:"chip on"},x.n)))))}
   dynB.replaceChildren();const minor=[f.a,two?f.b:null].some(p=>p&&+p.y>1900&&yr-p.y<18);
   if(minor)dynB.append(chk(f,"par","Sono il genitore o tutore e autorizzo l’iscrizione del minorenne."))};
  W.append(dynA);
@@ -1547,7 +1549,7 @@ function isTabSet(e){const R=el("div",{}),stage=e.kind==="stage",C=el("div",{cla
 
  return R}
 function isRow(e,r,G){const age=isAge(e,r),ent=isEnt(e,r),b=el("div",{class:"card isrow"+(r.st==="no"?" no":"")});
- b.append(el("div",{class:"row"},el("span",{class:"num2"},r.num||"–"),el("div",{style:"flex:1;min-width:0"},el("b",{},isNm(r)),el("div",{class:"mut",style:"font-size:13px"},[r.sc,e.kind==="stage"?r.cl:"Classe "+r.cl,age!=null?age+" anni":"",r.em,r.ph].filter(Boolean).join(" · ")))),
+ b.append(el("div",{class:"row"},el("span",{class:"num2"},r.num||"–"),el("div",{style:"flex:1;min-width:0"},el("b",{},isNm(r)),el("div",{class:"mut",style:"font-size:13px"},[r.sc,!r.cl?"Solo Open":e.kind==="stage"?r.cl:"Classe "+r.cl,age!=null?age+" anni":"",r.em,r.ph].filter(Boolean).join(" · ")))),
   el("div",{class:"chips wrap"},ent.map(x=>el("span",{class:"chip"},x.n))),r.nt?el("div",{class:"mut",style:"font-size:13px"},"“"+r.nt+"”"):null,
   el("div",{class:"chips wrap"},
    el("button",{class:"chip"+(r.st==="ok"?" on":""),on:{click:()=>db.doc("iscrreg/"+r.id).update({st:r.st==="ok"?"":"ok"})}},r.st==="ok"?"✓ Confermata":"Conferma"),
@@ -1590,7 +1592,7 @@ function isTabNum(e){const R=el("div",{}),live=isRegs(e).filter(r=>r.st!=="no"),
  const cnt=(keyf,order)=>{const m=new Map();P.forEach(x=>{const k=keyf(x);if(k==null||k==="")return;m.set(k,(m.get(k)||0)+1)});const ks=[...m.keys()];if(order)ks.sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99)||String(a).localeCompare(b));else ks.sort((a,b)=>m.get(b)-m.get(a));return ks.map(k=>[k,m.get(k)])};
  const blk=(t,rows,u)=>R.append(el("div",{class:"card"},el("b",{},t),rows.length?rows.map(([k,n])=>el("div",{class:"row isli"},el("span",{style:"flex:1"},k),el("b",{},String(n)+(u?" "+u:"")))):el("p",{class:"mut",style:"margin:4px 0 0"},"Ancora nessun dato.")));
  R.append(el("div",{class:"card isst"},[[P.length,"atleti totali"],[live.filter(r=>r.b).length,"coppie"],[live.filter(r=>!r.b).length,"solisti"],[new Set(P.map(x=>isAth(x.p))).size,"atleti diversi"]].map(([n,l])=>el("div",{},el("b",{},String(n)),el("small",{},l)))));
- blk(stage?"Atleti per livello":"Atleti per classe",cnt(x=>x.r.cl,e.classes||[]),"atleti");
+ blk(stage?"Atleti per livello":"Atleti per classe",cnt(x=>x.r.cl||"Solo Open",(e.classes||[]).concat("Solo Open")),"atleti");
  blk("Atleti per fascia d’età",cnt(x=>{const a=isAge(e,x.r),b=isBandOf(e,a);return a==null?"":b?b.n:"Fuori fascia"},(e.bands||[]).map(b=>b.n).concat("Fuori fascia")),"atleti");
  blk("Atleti per scuola / società",cnt(x=>(x.r.sc||"").trim()||"(non indicata)").slice(0,40),"atleti");
  if(!stage)blk("Iscrizioni per specialità",(e.disc||[]).map(d=>[d,live.filter(r=>(r.ds||[]).includes(d)).length]).filter(x=>x[1]));
