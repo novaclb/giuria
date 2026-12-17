@@ -1410,7 +1410,8 @@ function regVal(e,f){
  if(!okN(f.a))return"Scrivi nome e cognome del primo atleta.";if(!okY(f.a))return"Controlla l’anno di nascita del primo atleta (4 cifre, es. 2012).";
  if(f.mode==="coppia"){if(!okN(f.b))return"Scrivi nome e cognome del secondo atleta.";if(!okY(f.b))return"Controlla l’anno di nascita del secondo atleta."}
  const soloOpen=!f.cl&&f.op.length>0;
- if(!f.cl&&!soloOpen)return(e.kind==="stage"?"Scegli il tuo livello":"Scegli la classe")+(e.opens&&e.opens.length?" oppure almeno una categoria Open.":".");
+ if(!(e.classes||[]).length&&!f.op.length)return"Scegli almeno una categoria Open.";
+ if(!f.cl&&!soloOpen&&(e.classes||[]).length)return(e.kind==="stage"?"Scegli il tuo livello":"Scegli la classe")+(e.opens&&e.opens.length?" oppure almeno una categoria Open.":".");
  if(f.cl){const ag=isAge(e,{a:{y:+f.a.y},b:f.mode==="coppia"?{y:+f.b.y}:null});if(!isAllowed(e,ag).includes(f.cl))return"Questa classe non è disponibile per la tua età: scegline un’altra."}
  if(e.kind!=="stage"&&f.cl&&!f.ds.length)return"Scegli almeno una specialità.";
  if(!f.em.trim()&&!f.ph.trim())return"Scrivi almeno una email o un telefono, così ti possiamo avvisare.";
@@ -1466,10 +1467,10 @@ function regForm(e){
  W.append(ath(f.a,two?"Atleta 1":"Atleta"));if(two)W.append(ath(f.b,"Atleta 2"));
  W.append(el("div",{class:"hh"},"Scuola o società (facoltativo)"),inp(f,"sc","Es. ASD Supernova",{maxlength:"60"}));
  const dynC=el("div",{});W.append(dynC);
- if(!stage||(e.acts||[]).length){W.append(el("div",{class:"hh"},stage?"Lezioni / workshop":"Specialità (puoi sceglierne più di una)"),
+ if((!stage&&(e.classes||[]).length)||(stage&&(e.acts||[]).length)){W.append(el("div",{class:"hh"},stage?"Lezioni / workshop":"Specialità (puoi sceglierne più di una)"),
   sel(stage?(e.acts||[]).map(a=>[a.n,a.n]):(e.disc||[]).map(d=>[d,d]),f.ds,v=>{f.ds=f.ds.includes(v)?f.ds.filter(x=>x!==v):f.ds.concat(v)},true))}
  const fillDyn=()=>{const prev={a:{...f.a,y:+f.a.y},b:two?{...f.b,y:+f.b.y}:null,cl:f.cl,ds:f.ds,op:[]},age=(+f.a.y>1900&&(!two||+f.b.y>1900))?isAge(e,prev):null,O=(e.opens||[]).filter(o=>age!=null&&age>=o.a&&age<=o.b);
-  dynC.replaceChildren();{const al=isAllowed(e,age);if(f.cl&&!al.includes(f.cl))f.cl="";dynC.append(el("div",{class:"hh"},stage?"Il tuo livello":"Classe"+(two?" della coppia":"")),sel(al.map(c=>[c,stage?c:"Classe "+c]),f.cl,v=>{f.cl=v}));
+  dynC.replaceChildren();if((e.classes||[]).length){const al=isAllowed(e,age);if(f.cl&&!al.includes(f.cl))f.cl="";dynC.append(el("div",{class:"hh"},stage?"Il tuo livello":"Classe"+(two?" della coppia":"")),sel(al.map(c=>[c,stage?c:"Classe "+c]),f.cl,v=>{f.cl=v}));
    if(!stage)dynC.append(el("p",{class:"mut",style:"margin:0"},age!=null&&(al.length<(e.classes||[]).length?"Per la tua età sono disponibili solo queste classi. ":"")+"Per le coppie conta la classe più alta tra i due."+((e.opens||[]).length?" La classe è facoltativa se scegli una categoria Open qui sotto.":"")))}
   dynA.replaceChildren();
   if(O.length)dynA.append(el("div",{class:"hh"},"Categorie Open (puoi iscriverti anche solo a queste, senza scegliere la classe)"),sel(O.map(o=>[o.id,o.n]),f.op.filter(id=>O.some(o=>o.id===id)),v=>{f.op=f.op.includes(v)?f.op.filter(x=>x!==v):f.op.concat(v)},true));
@@ -1526,9 +1527,9 @@ function isTabSet(e){const R=el("div",{}),stage=e.kind==="stage",C=el("div",{cla
   el("button",{class:"full"+(e.open?"":" sec"),on:{click:()=>isUp(e,{open:!e.open})}},e.open?"Iscrizioni attive ✓ (tocca per spegnere)":"Iscrizioni spente (tocca per attivare)"));
  const mc=el("div",{class:"chips wrap"},[["coppia","Coppie"],["solo","Solisti"]].map(([k,l])=>el("button",{class:"chip"+((e.modes||[]).includes(k)?" on":""),on:{click:()=>{const m=(e.modes||[]).includes(k)?e.modes.filter(x=>x!==k):[...(e.modes||[]),k];if(m.length)isUp(e,{modes:m})}}},l)));
  sec("Chi si iscrive",mc,el("label",{class:"mut"},"Età della coppia = età del partner"),(()=>{const s=el("select",{});[["o","più grande"],["y","più piccolo"]].forEach(([v,l])=>s.append(el("option",{value:v,selected:(e.ar||"o")===v?"":null},l)));s.addEventListener("change",()=>isUp(e,{ar:s.value}));return s})());
- const cl=el("div",{class:"chips wrap"},(stage?[...new Set([...ISC_LV,...(e.classes||[])])]:ISC_CL).map(c=>el("button",{class:"chip"+((e.classes||[]).includes(c)?" on":""),on:{click:()=>{const a=(e.classes||[]).includes(c)?e.classes.filter(x=>x!==c):[...(e.classes||[]),c];const ord=stage?a:ISC_CL.filter(x=>a.includes(x));if(ord.length)isUp(e,{classes:ord})}}},c)));
+ const cl=el("div",{class:"chips wrap"},(stage?[...new Set([...ISC_LV,...(e.classes||[])])]:ISC_CL).map(c=>el("button",{class:"chip"+((e.classes||[]).includes(c)?" on":""),on:{click:()=>{const a=(e.classes||[]).includes(c)?e.classes.filter(x=>x!==c):[...(e.classes||[]),c];const ord=stage?a:ISC_CL.filter(x=>a.includes(x)||(!ISC_CL.includes(x)&&0));isUp(e,{classes:stage?a:[...ord,...a.filter(x=>!ISC_CL.includes(x))]})}}},c)));
  const nc=el("input",{placeholder:stage?"Aggiungi livello…":"Altra classe…",maxlength:"20"});
- sec(stage?"Livelli":"Classi ammesse",cl,el("div",{class:"row"},nc,el("button",{class:"sm",on:{click:()=>{const v=nc.value.trim();if(v&&!(e.classes||[]).includes(v))isUp(e,{classes:[...(e.classes||[]),v]});nc.value=""}}},"+")));
+ sec(stage?"Livelli":"Classi ammesse",el("p",{class:"mut",style:"margin:4px 0"},(e.classes||[]).length?"Spegni tutte le classi se vuoi una gara solo Open.":"Nessuna classe: l’evento è solo Open (aggiungi le categorie Open qui sotto)."),cl,el("div",{class:"row"},nc,el("button",{class:"sm",on:{click:()=>{const v=nc.value.trim();if(v&&!(e.classes||[]).includes(v))isUp(e,{classes:[...(e.classes||[]),v]});nc.value=""}}},"+")));
  if(!stage){const nd=el("input",{placeholder:"Altra specialità…",maxlength:"40"}),pre=ISC_DISC.filter(d=>!(e.disc||[]).includes(d));
   sec("Specialità",isChips(e.disc||[],0,i=>isUp(e,{disc:e.disc.filter((_,k)=>k!==i)})),pre.length?el("div",{class:"chips wrap"},pre.map(d=>el("button",{class:"chip",on:{click:()=>isUp(e,{disc:[...(e.disc||[]),d]})}},"+ "+d))):null,el("div",{class:"row"},nd,el("button",{class:"sm",on:{click:()=>{const v=nd.value.trim();if(v&&!(e.disc||[]).includes(v))isUp(e,{disc:[...(e.disc||[]),v]});nd.value=""}}},"+")))}
  else{const A=e.acts||[],na=el("input",{placeholder:"Nome lezione / workshop",maxlength:"50"}),nm=el("input",{type:"number",inputmode:"numeric",placeholder:"Posti (facoltativo)",style:"max-width:130px"});
